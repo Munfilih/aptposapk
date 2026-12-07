@@ -1,0 +1,12 @@
+{
+  "appId": "com.aptpos.mobile",
+  "appName": "aptPOS",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
