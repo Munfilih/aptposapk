@@ -25,6 +25,7 @@ import {
   GitMerge,
   ArrowUp,
   ArrowDown,
+  ArrowLeft,
   GripVertical,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -3988,7 +3989,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       {/* Add / Edit Product Modal */}
       {modalOpen && createPortal(
         <div
-          className={`fixed inset-0 ${editProductOnly ? 'z-[100]' : 'z-50'} bg-slate-900/60 flex items-center justify-center p-2 sm:p-4`}
+          className={`fixed inset-0 ${editProductOnly ? 'z-[100]' : 'z-50'} bg-slate-900/60 flex items-center justify-center p-0 sm:p-4`}
           role="dialog"
           aria-modal="true"
           aria-labelledby="product-modal-title"
@@ -4011,11 +4012,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         >
           <div
             data-theme={theme}
-            className="pos-app-shell bg-white border border-slate-200 rounded-xl w-full max-w-3xl h-[min(760px,calc(100dvh-1rem))] max-h-[calc(100dvh-1rem)] sm:h-[min(780px,calc(100dvh-2rem))] sm:max-h-[calc(100dvh-2rem)] overflow-hidden flex flex-col"
+            className="pos-app-shell android-product-form bg-slate-50 sm:bg-white sm:border sm:border-slate-200 rounded-none sm:rounded-xl w-full max-w-3xl h-[100dvh] max-h-[100dvh] sm:h-[min(780px,calc(100dvh-2rem))] sm:max-h-[calc(100dvh-2rem)] overflow-hidden flex flex-col"
           >
-            <div className="shrink-0 border-b border-slate-200 px-3 py-2.5 sm:px-5 sm:py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 id="product-modal-title" className="shrink-0 text-sm font-semibold text-slate-900 sm:text-base">
+            <div className="shrink-0 bg-white border-b border-slate-200 px-3 pt-2.5 pb-0 sm:px-5 sm:pt-3">
+              {/* Android AppBar / Desktop Modal Header */}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={closeProductEditor}
+                  aria-label={isRtl ? 'رجوع' : 'Back'}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-700 active:bg-slate-100 sm:hidden"
+                >
+                  <ArrowLeft className={`h-5 w-5 ${isRtl ? 'rotate-180' : ''}`} />
+                </button>
+                <h2 id="product-modal-title" className="min-w-0 flex-1 truncate text-base font-bold text-slate-900 sm:flex-none sm:text-base sm:font-semibold">
                   {editingProduct
                     ? (isServiceInventory
                         ? (isRtl ? 'تعديل الخدمة' : 'Edit Service')
@@ -4025,7 +4035,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         : (isRtl ? 'إضافة منتج جديد' : 'Add New Product'))}
                 </h2>
                 {!isServiceInventory && (
-                  <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:max-w-xs">
+                  <div className="hidden min-w-0 flex-1 items-center gap-1.5 sm:flex sm:max-w-xs">
                     <label htmlFor="product-code-lookup" className="sr-only">
                       {isRtl ? 'امسح أو أدخل الباركود أو SKU' : 'Scan or enter a product barcode or SKU'}
                     </label>
@@ -4057,11 +4067,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     </button>
                   </div>
                 )}
-                <div className="ml-auto flex items-center gap-1.5">
+                <div className="ml-auto flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={closeProductEditor}
-                  className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
+                  className="hidden sm:inline-flex rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
                 >
                   {isRtl ? 'إلغاء (Esc)' : 'Cancel (Esc)'}
                 </button>
@@ -4070,10 +4080,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     type="button"
                     onClick={() => handleDeleteProduct(editingProduct)}
                     disabled={saving}
-                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    aria-label={isRtl ? 'حذف' : 'Delete'}
+                    className="inline-flex h-9 w-9 sm:h-auto sm:w-auto items-center justify-center gap-1 rounded-full sm:rounded-lg border border-red-200 sm:px-2.5 sm:py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    {isRtl ? 'حذف' : 'Delete'}
+                    <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                    <span className="hidden sm:inline">{isRtl ? 'حذف' : 'Delete'}</span>
                   </button>
                 )}
                 <button
@@ -4084,7 +4095,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     ? (isRtl ? 'حفظ الخدمة (Alt+S)' : 'Save service (Alt+S)')
                     : (isRtl ? 'حفظ المنتج (Alt+S)' : 'Save product (Alt+S)')}
                   aria-keyshortcuts="Alt+S"
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg disabled:opacity-50"
+                  className="rounded-full sm:rounded-lg bg-blue-700 px-4 py-1.5 sm:px-3 text-xs font-bold sm:font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
                 >
                   {saving
                     ? (isRtl ? 'جاري الحفظ...' : 'Saving...')
@@ -4094,6 +4105,37 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </button>
                 </div>
               </div>
+
+              {/* Mobile Scan/Find Bar */}
+              {!isServiceInventory && (
+                <div className="mt-2.5 flex items-center gap-2 sm:hidden">
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    value={productLookupCode}
+                    onChange={(event) => {
+                      setProductLookupCode(event.target.value);
+                      setProductLookupMessage(null);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        handleProductCodeLookup();
+                      }
+                    }}
+                    placeholder={isRtl ? 'امسح الباركود أو SKU...' : 'Scan barcode or SKU...'}
+                    className="h-10 min-w-0 flex-1 rounded-full border border-slate-200 bg-slate-100 px-3.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleProductCodeLookup}
+                    className="h-10 shrink-0 rounded-full bg-slate-900 px-4 text-xs font-bold text-white active:bg-slate-800"
+                  >
+                    {isRtl ? 'بحث' : 'Find'}
+                  </button>
+                </div>
+              )}
+
               {!isServiceInventory && productLookupMessage && (
                 <p
                   role={productLookupMessage.type === 'error' ? 'alert' : 'status'}
@@ -4105,7 +4147,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </p>
               )}
               <nav
-                className={`mt-3 flex gap-1 overflow-x-auto border-b border-slate-200 ${isRtl ? 'flex-row-reverse' : ''}`}
+                className={`mt-2.5 flex gap-1 overflow-x-auto ${isRtl ? 'flex-row-reverse' : ''}`}
                 role="tablist"
                 aria-label={isServiceInventory
                   ? (isRtl ? 'أقسام نموذج الخدمة' : 'Service form sections')
@@ -4129,9 +4171,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     aria-selected={activeProductTab === tab.id}
                     aria-controls="product-form-panel"
                     onClick={() => setActiveProductTab(tab.id)}
-                    className={`shrink-0 border-b-2 px-4 py-2 text-xs font-semibold transition-colors ${
+                    className={`flex-1 sm:flex-none shrink-0 border-b-2 px-4 py-2.5 text-xs font-bold sm:font-semibold transition-colors ${
                       activeProductTab === tab.id
-                        ? 'border-blue-700 text-blue-800'
+                        ? 'border-blue-700 text-blue-700'
                         : 'border-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -4154,15 +4196,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   event.preventDefault();
                 }
               }}
-              className="min-h-0 flex-1 overflow-y-auto p-2 sm:p-4 space-y-1.5 sm:space-y-2.5 text-xs"
+              className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 text-xs"
             >
               {formError && (
-                <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-800">
+                <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-xs font-medium text-red-800">
                   {formError}
                 </div>
               )}
               {formSuccess && (
-                <div role="status" className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800">
+                <div role="status" className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs font-medium text-emerald-800">
                   {formSuccess}
                 </div>
               )}
@@ -4170,7 +4212,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 id="product-form-panel"
                 role="tabpanel"
                 aria-labelledby={`product-form-tab-${activeProductTab}`}
-                className="space-y-2.5 sm:space-y-3"
+                className="rounded-2xl bg-white p-3.5 shadow-2xs ring-1 ring-slate-200/70 sm:rounded-none sm:bg-transparent sm:p-0 sm:shadow-none sm:ring-0 space-y-3"
               >
 
               {activeProductTab === 'general' && (
@@ -5335,6 +5377,21 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               )}
               </div>
             </form>
+            {/* Mobile Sticky Android Bottom Action Bar */}
+            <div className="shrink-0 border-t border-slate-200 bg-white px-3.5 py-2.5 sm:hidden">
+              <button
+                type="submit"
+                form="product-form"
+                disabled={saving}
+                className="flex h-11 w-full items-center justify-center rounded-2xl bg-blue-700 text-sm font-bold text-white shadow-sm active:bg-blue-800 disabled:opacity-50"
+              >
+                {saving
+                  ? (isRtl ? 'جاري الحفظ...' : 'Saving...')
+                  : editingProduct
+                  ? (isRtl ? 'حفظ التغييرات' : 'Save Changes')
+                  : (isRtl ? 'إنشاء المنتج' : 'Create Product')}
+              </button>
+            </div>
           </div>
         </div>,
         document.body

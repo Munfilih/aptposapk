@@ -1957,3 +1957,37 @@ body textarea {
     transform: none !important;
   }
 }
+
+
+/* Native Android Material 3 form styling on mobile phones for Add/Edit Product */
+@media (max-width: 639px) {
+  .android-product-form #product-form label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .android-product-form #product-form input[type="text"],
+  .android-product-form #product-form input[type="number"],
+  .android-product-form #product-form input[type="search"],
+  .android-product-form #product-form select,
+  .android-product-form #product-form textarea {
+    min-height: 44px;
+    border-radius: 14px;
+    font-size: 14px;
+    padding-left: 14px;
+    padding-right: 14px;
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+  }
+
+  .android-product-form #product-form input[type="text"]:focus,
+  .android-product-form #product-form input[type="number"]:focus,
+  .android-product-form #product-form input[type="search"]:focus,
+  .android-product-form #product-form select:focus,
+  .android-product-form #product-form textarea:focus {
+    background-color: #ffffff;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+}
