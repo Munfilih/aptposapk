@@ -14,6 +14,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { MobileBillPreviewModal, type MobileBillPreviewData } from './MobileBillPreviewModal';
 import type { CashbookEntry, Customer, Product, Sale, StoreSettings, UserSession } from '../../types/pos';
 import { exportStandaloneDatabaseBackup } from '../../standalone/androidShareExport';
 
@@ -58,6 +59,7 @@ export const MobileVanDashboard: React.FC<MobileVanDashboardProps> = ({
   const [backingUp, setBackingUp] = useState(false);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [previewBill, setPreviewBill] = useState<MobileBillPreviewData | null>(null);
 
   const today = getTodayIsoDate();
 
@@ -364,7 +366,31 @@ export const MobileVanDashboard: React.FC<MobileVanDashboardProps> = ({
                 <button
                   key={sale.id}
                   type="button"
-                  onClick={onOpenSalesHistory}
+                  onClick={() => {
+                    const cust = customers.find((entry) => entry.name.trim() === (sale.customerName || '').trim());
+                    setPreviewBill({
+                      receiptNumber: sale.receiptNumber,
+                      createdAt: sale.createdAt || sale.invoiceDate || new Date().toISOString(),
+                      customerName: sale.customerName || (isRtl ? 'عميل نقدي' : 'Walk-in Customer'),
+                      customerVatNumber: cust?.vatNumber,
+                      paymentMethod: sale.paymentMethod || 'Cash',
+                      cashierName: sale.cashierName || currentUser?.displayName || 'Van Sales',
+                      items: (sale.items || []).map((it) => ({
+                        name: it.productName,
+                        nameAr: it.nameAr,
+                        quantity: it.quantity,
+                        unitName: it.unitName,
+                        unitPrice: it.unitPrice,
+                        lineTotal: Number(it.lineTotal || it.unitPrice * it.quantity),
+                      })),
+                      subtotalExclTax: Number(
+                        Math.max(0, Number(sale.total || 0) - Number(sale.taxAmount || 0)).toFixed(dec)
+                      ),
+                      discountAmount: Number(sale.discountAmount || 0),
+                      taxAmount: Number(sale.taxAmount || 0),
+                      total: Number(sale.total || 0),
+                    });
+                  }}
                   className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start active:bg-slate-50"
                 >
                   <div className="min-w-0 flex-1">
@@ -394,6 +420,13 @@ export const MobileVanDashboard: React.FC<MobileVanDashboardProps> = ({
           </div>
         )}
       </section>
+      {previewBill && (
+        <MobileBillPreviewModal
+          bill={previewBill}
+          settings={settings}
+          onClose={() => setPreviewBill(null)}
+        />
+      )}
     </div>
   );
 };

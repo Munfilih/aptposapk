@@ -6,6 +6,7 @@ import {
   Banknote,
   CheckCircle2,
   CreditCard,
+  Eye,
   FileText,
   LayoutGrid,
   List,
@@ -23,6 +24,7 @@ import {
 import { useLanguage } from '../../i18n/LanguageContext';
 import { ProductImage } from '../ProductImage';
 import { CustomerFormModal } from '../CustomerFormModal';
+import { MobileBillPreviewModal, type MobileBillPreviewData } from './MobileBillPreviewModal';
 import { calculateSalesTax } from '../../utils/salesTax';
 import { generateZatcaTlvBase64 } from '../../utils/zatcaQr';
 import type {
@@ -90,6 +92,7 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
 
   const [completedSale, setCompletedSale] = useState<Sale | null>(null);
   const [completedQrDataUrl, setCompletedQrDataUrl] = useState<string>('');
+  const [previewBill, setPreviewBill] = useState<MobileBillPreviewData | null>(null);
 
   useEffect(() => {
     if (preselectedCustomerName) {
@@ -819,24 +822,57 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
               </div>
             </div>
 
-            <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3">
-              <button
-                type="button"
-                disabled={submitting || cart.length === 0}
-                onClick={() => void handleCompleteSale()}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blue-700 text-sm font-extrabold text-white shadow-md active:bg-blue-800 disabled:opacity-50"
-              >
-                <CheckCircle2 className="h-5 w-5" />
-                <span>
-                  {submitting
-                    ? isRtl
-                      ? 'جاري الحفظ...'
-                      : 'Completing Sale...'
-                    : isRtl
-                      ? `إتمام البيع · ${c} ${totals.total.toFixed(dec)}`
-                      : `Complete Sale · ${c} ${totals.total.toFixed(dec)}`}
-                </span>
-              </button>
+            <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={cart.length === 0}
+                  onClick={() => {
+                    setPreviewBill({
+                      isDraftPreview: true,
+                      receiptNumber: 'PREVIEW',
+                      createdAt: new Date().toISOString(),
+                      customerName: customerName || defaultCustomerName,
+                      customerVatNumber: matchedCustomer?.vatNumber,
+                      paymentMethod,
+                      cashierName: currentUser?.displayName || currentUser?.username || 'Van Sales',
+                      items: cart.map((l) => ({
+                        name: l.product.name,
+                        nameAr: l.product.nameAr,
+                        quantity: l.quantity,
+                        unitName: l.unitName,
+                        unitPrice: l.unitPrice,
+                        lineTotal: Number((l.unitPrice * l.quantity).toFixed(dec)),
+                      })),
+                      subtotalExclTax: Number(Math.max(0, totals.total - totals.taxAmount).toFixed(dec)),
+                      discountAmount: totals.discountAmount,
+                      taxAmount: totals.taxAmount,
+                      total: totals.total,
+                    });
+                  }}
+                  className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-slate-300 bg-slate-50 px-4 text-xs font-extrabold text-slate-800 active:bg-slate-100 disabled:opacity-50"
+                >
+                  <Eye className="h-4 w-4 text-blue-700" />
+                  <span>{isRtl ? 'معاينة' : 'Preview'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting || cart.length === 0}
+                  onClick={() => void handleCompleteSale()}
+                  className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-blue-700 text-sm font-extrabold text-white shadow-md active:bg-blue-800 disabled:opacity-50"
+                >
+                  <CheckCircle2 className="h-5 w-5 shrink-0" />
+                  <span className="truncate">
+                    {submitting
+                      ? isRtl
+                        ? 'جاري الحفظ...'
+                        : 'Completing...'
+                      : isRtl
+                        ? `إتمام · ${c} ${totals.total.toFixed(dec)}`
+                        : `Complete · ${c} ${totals.total.toFixed(dec)}`}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -868,19 +904,51 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const cust = customers.find((entry) => entry.name.trim() === (completedSale.customerName || '').trim());
+                  setPreviewBill({
+                    receiptNumber: completedSale.receiptNumber,
+                    createdAt: completedSale.createdAt || new Date().toISOString(),
+                    customerName: completedSale.customerName || defaultCustomerName,
+                    customerVatNumber: cust?.vatNumber,
+                    paymentMethod: completedSale.paymentMethod || 'Cash',
+                    cashierName: completedSale.cashierName || currentUser?.displayName || 'Van Sales',
+                    items: (completedSale.items || []).map((it) => ({
+                      name: it.productName,
+                      nameAr: it.nameAr,
+                      quantity: it.quantity,
+                      unitName: it.unitName,
+                      unitPrice: it.unitPrice,
+                      lineTotal: Number(it.lineTotal || it.unitPrice * it.quantity),
+                    })),
+                    subtotalExclTax: Number(
+                      Math.max(0, Number(completedSale.total || 0) - Number(completedSale.taxAmount || 0)).toFixed(dec)
+                    ),
+                    discountAmount: Number(completedSale.discountAmount || 0),
+                    taxAmount: Number(completedSale.taxAmount || 0),
+                    total: Number(completedSale.total || 0),
+                  });
+                }}
+                className="flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 active:bg-slate-100"
+              >
+                <Eye className="h-4 w-4 text-blue-700" />
+                <span>{isRtl ? 'معاينة' : 'Preview'}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => void handleShareReceiptText(completedSale)}
-                className="flex h-11 items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-xs font-bold text-white active:bg-emerald-700"
+                className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 text-xs font-bold text-white active:bg-emerald-700"
               >
                 <Share2 className="h-4 w-4" />
-                <span>{isRtl ? 'مشاركة / واتساب' : 'Share / WhatsApp'}</span>
+                <span>{isRtl ? 'مشاركة' : 'Share'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex h-11 items-center justify-center gap-2 rounded-2xl bg-slate-900 text-xs font-bold text-white active:bg-slate-800"
+                className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-slate-900 text-xs font-bold text-white active:bg-slate-800"
               >
                 <Printer className="h-4 w-4" />
                 <span>{isRtl ? 'طباعة' : 'Print'}</span>
@@ -1009,6 +1077,14 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
             setCreateShopOpen(false);
             await onRefreshCustomers();
           }}
+        />
+      )}
+      {/* 8. Full-Screen Android Bill Preview Modal */}
+      {previewBill && (
+        <MobileBillPreviewModal
+          bill={previewBill}
+          settings={settings}
+          onClose={() => setPreviewBill(null)}
         />
       )}
     </div>
