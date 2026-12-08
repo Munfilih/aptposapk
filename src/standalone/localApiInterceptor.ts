@@ -249,7 +249,17 @@ async function dispatchLocalApi(
     }
     if (m === 'POST' && p === '/api/products/import') {
       const body = await parseJsonBody(init);
-      return { status: 200, body: await db.importProducts((body.rows || body.products || []) as never) };
+      const items = Array.isArray(body.items)
+        ? body.items
+        : Array.isArray(body.rows)
+          ? body.rows
+          : Array.isArray(body.products)
+            ? body.products
+            : [];
+      if (items.length === 0) {
+        return { status: 400, body: { error: 'No product rows provided for import.' } };
+      }
+      return { status: 200, body: await db.importProducts(items as never) };
     }
     const prodMergeMatch = p.match(/^\/api\/products\/(\d+)\/merge$/);
     if (m === 'POST' && prodMergeMatch) {
