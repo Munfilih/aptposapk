@@ -489,7 +489,7 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
             </p>
           </div>
         ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-3 gap-2">
             {filteredProducts.map((prod) => {
               const qty = cartQtyByProductId.get(prod.id) || 0;
               const outOfStock = !settings.allowNegativeStock && prod.stock <= 0;
@@ -499,43 +499,43 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
                   type="button"
                   disabled={outOfStock}
                   onClick={() => addProductToCart(prod)}
-                  className={`relative flex flex-col overflow-hidden rounded-[22px] bg-white p-2.5 text-start shadow-2xs transition-transform active:scale-[0.97] ${
+                  className={`relative flex flex-col overflow-hidden rounded-[18px] bg-white p-2 text-start shadow-2xs transition-transform active:scale-[0.97] ${
                     qty > 0
                       ? 'ring-2 ring-blue-600'
                       : 'ring-1 ring-slate-200/70'
                   } ${outOfStock ? 'opacity-50' : ''}`}
                 >
                   {qty > 0 && (
-                    <span className="absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-700 px-1.5 text-[11px] font-extrabold text-white shadow-sm">
+                    <span className="absolute right-1.5 top-1.5 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-700 px-1 text-[10px] font-extrabold text-white shadow-sm">
                       ×{qty}
                     </span>
                   )}
-                  <div className="mb-2 flex h-24 w-full items-center justify-center overflow-hidden rounded-2xl bg-slate-50">
+                  <div className="mb-1.5 flex h-18 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-50">
                     {prod.imagePath || prod.imageData ? (
                       <ProductImage
                         imagePath={prod.imagePath}
                         imageData={prod.imageData}
                         alt={prod.name}
-                        className="h-full w-full object-contain p-1"
+                        className="h-full w-full object-contain p-0.5"
                       />
                     ) : (
-                      <Package className="h-8 w-8 text-slate-300" />
+                      <Package className="h-6 w-6 text-slate-300" />
                     )}
                   </div>
-                  <div className="line-clamp-2 text-xs font-bold leading-snug text-slate-900">
+                  <div className="line-clamp-2 text-[11px] font-bold leading-tight text-slate-900">
                     {isRtl && prod.nameAr ? prod.nameAr : prod.name}
                   </div>
                   {prod.nameAr && !isRtl && (
-                    <div dir="rtl" className="truncate text-[10px] text-slate-500">
+                    <div dir="rtl" className="truncate text-[9px] text-slate-500">
                       {prod.nameAr}
                     </div>
                   )}
-                  <div className="mt-auto flex items-end justify-between gap-1 pt-2">
-                    <span className="font-mono text-sm font-black text-blue-700 tabular-nums">
+                  <div className="mt-auto flex flex-col gap-0.5 pt-1.5">
+                    <span className="truncate font-mono text-xs font-black text-blue-700 tabular-nums">
                       {c} {prod.retailPrice.toFixed(dec)}
                     </span>
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                      className={`w-fit rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
                         prod.stock <= 0
                           ? 'bg-red-50 text-red-600'
                           : prod.stock <= prod.reorderLevel
