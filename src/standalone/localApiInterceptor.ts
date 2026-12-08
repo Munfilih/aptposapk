@@ -739,9 +739,23 @@ export function installStandaloneLocalApiInterceptor(): void {
           ? input.href
           : input.url;
 
-    // Intercept local /api/* calls and route directly to on-device SQLite
-    if (rawUrl.startsWith('/api/') || rawUrl.startsWith('./api/')) {
-      const parsedUrl = new URL(rawUrl.replace(/^\.\//, '/'), window.location.origin);
+    // Intercept local /api/* calls (relative or same-origin absolute) and route directly to on-device SQLite
+    let isLocalApi = rawUrl.startsWith('/api/') || rawUrl.startsWith('./api/');
+    let parsedUrl: URL | null = null;
+    if (isLocalApi) {
+      parsedUrl = new URL(rawUrl.replace(/^\.\//, '/'), window.location.origin);
+    } else if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+      try {
+        const candidate = new URL(rawUrl);
+        if (candidate.origin === window.location.origin && candidate.pathname.startsWith('/api/')) {
+          isLocalApi = true;
+          parsedUrl = candidate;
+        }
+      } catch {
+        // ignore invalid URL
+      }
+    }
+    if (isLocalApi && parsedUrl) {
       const method = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
       const result = await dispatchLocalApi(method, parsedUrl, init);
       if (method !== 'GET' && result.status >= 200 && result.status < 300) {

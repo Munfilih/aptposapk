@@ -562,22 +562,67 @@ export async function activateStandaloneDemo(input: Record<string, unknown>): Pr
   }
 }
 
+async function safeHttpGetJson(url: string, timeoutMs = 8000): Promise<unknown> {
+  if (Capacitor.isNativePlatform()) {
+    const res = await CapacitorHttp.get({
+      url,
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
+      },
+      connectTimeout: timeoutMs,
+      readTimeout: timeoutMs,
+    });
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    if (typeof res.data === 'string') {
+      const trimmed = res.data.trim();
+      if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+        throw new Error('Non-JSON response');
+      }
+      return JSON.parse(trimmed);
+    }
+    return res.data;
+  }
+  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.json();
+}
+
 export async function translateTextToArabicNative(text: string): Promise<string> {
   const cleaned = text.trim();
   if (!cleaned) return '';
-  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${encodeURIComponent(cleaned)}`;
-  if (Capacitor.isNativePlatform()) {
-    const res = await CapacitorHttp.get({ url, connectTimeout: 8000, readTimeout: 8000 });
-    const parsed = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+
+  // Primary: Google Translate
+  try {
+    const googleUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${encodeURIComponent(cleaned)}`;
+    const parsed = await safeHttpGetJson(googleUrl, 8000);
     if (Array.isArray(parsed) && Array.isArray(parsed[0])) {
-      return parsed[0].map((part: unknown) => (Array.isArray(part) ? String(part[0] || '') : '')).join('').trim();
+      const translated = parsed[0]
+        .map((part: unknown) => (Array.isArray(part) ? String(part[0] || '') : ''))
+        .join('')
+        .trim();
+      if (translated) return translated;
     }
-    return '';
+  } catch {
+    // Fall back to MyMemory below
   }
-  const res = await fetch(url);
-  const parsed = await res.json();
-  if (Array.isArray(parsed) && Array.isArray(parsed[0])) {
-    return parsed[0].map((part: unknown) => (Array.isArray(part) ? String(part[0] || '') : '')).join('').trim();
+
+  // Backup: MyMemory API
+  try {
+    const backupUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleaned)}&langpair=en|ar`;
+    const parsed = (await safeHttpGetJson(backupUrl, 8000)) as {
+      responseData?: { translatedText?: unknown };
+    };
+    const translated =
+      typeof parsed?.responseData?.translatedText === 'string'
+        ? parsed.responseData.translatedText.trim()
+        : '';
+    if (translated) return translated;
+  } catch {
+    // Both providers unavailable (e.g. offline)
   }
-  return '';
+
+  throw new Error('Arabic translation is unavailable offline. You can type the Arabic name manually or retry when online.');
 }
