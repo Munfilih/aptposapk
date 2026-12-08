@@ -3,6 +3,8 @@ import {
   Banknote,
   CheckCircle2,
   CreditCard,
+  MapPin,
+  Navigation,
   Phone,
   Plus,
   Search,
@@ -255,14 +257,14 @@ export const MobileCustomersView: React.FC<MobileCustomersViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5 border-t border-slate-100 pt-2.5">
+                <div className="grid grid-cols-4 gap-1.5 border-t border-slate-100 pt-2.5">
                   <button
                     type="button"
                     onClick={() => onStartSaleForCustomer(cust.name)}
                     className="flex h-9 items-center justify-center gap-1 rounded-xl bg-blue-700 text-[11px] font-bold text-white active:bg-blue-800"
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />
-                    <span>{isRtl ? 'فاتورة' : 'New Bill'}</span>
+                    <span>{isRtl ? 'فاتورة' : 'Bill'}</span>
                   </button>
                   <button
                     type="button"
@@ -276,8 +278,31 @@ export const MobileCustomersView: React.FC<MobileCustomersViewProps> = ({
                     className="flex h-9 items-center justify-center gap-1 rounded-xl bg-emerald-600 text-[11px] font-bold text-white active:bg-emerald-700"
                   >
                     <Wallet className="h-3.5 w-3.5" />
-                    <span>{isRtl ? 'تحصيل' : 'Collect'}</span>
+                    <span>{isRtl ? 'تحصيل' : 'Pay'}</span>
                   </button>
+                  {cust.latitude != null && cust.longitude != null ? (
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${cust.latitude},${cust.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex h-9 items-center justify-center gap-1 rounded-xl bg-sky-50 text-[11px] font-bold text-sky-700 ring-1 ring-sky-200 active:bg-sky-100"
+                    >
+                      <Navigation className="h-3.5 w-3.5" />
+                      <span>{isRtl ? 'خريطة' : 'Map'}</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCustomer(cust);
+                        setFormOpen(true);
+                      }}
+                      className="flex h-9 items-center justify-center gap-1 rounded-xl bg-slate-100 text-[11px] font-bold text-slate-600 active:bg-slate-200"
+                    >
+                      <MapPin className="h-3.5 w-3.5" />
+                      <span>{isRtl ? 'تحديد' : 'Pin'}</span>
+                    </button>
+                  )}
                   {cust.phone ? (
                     <a
                       href={`tel:${cust.phone}`}

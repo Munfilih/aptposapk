@@ -212,6 +212,8 @@ export interface Customer {
   creditDays?: number;
   isVendor?: boolean;
   linkedVendorId?: number | null;
+  latitude?: number | null;
+  longitude?: number | null;
   notes: string;
   createdAt: string;
   totalSpent: number;

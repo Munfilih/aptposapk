@@ -1004,6 +1004,8 @@ function initSchema(database: Database): void {
     'ALTER TABLE customers ADD COLUMN credit_days INTEGER DEFAULT 0',
     'ALTER TABLE customers ADD COLUMN is_vendor INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE customers ADD COLUMN linked_vendor_id INTEGER',
+    'ALTER TABLE customers ADD COLUMN latitude REAL',
+    'ALTER TABLE customers ADD COLUMN longitude REAL',
     'ALTER TABLE vendors ADD COLUMN name_ar TEXT DEFAULT ""',
     'ALTER TABLE vendors ADD COLUMN building_no TEXT DEFAULT ""',
     'ALTER TABLE vendors ADD COLUMN street_name TEXT DEFAULT ""',
@@ -7970,7 +7972,7 @@ function syncLinkedCustomerForVendor(database: DatabaseHandle, vendorId: number)
 export async function listCustomers(search?: string): Promise<Customer[]> {
   const database = await getDb();
   const res = database.exec(
-    `SELECT id, name, name_ar, phone, email, address, building_no, street_name, district, city, postal_code, country, vat_number, cr_number, notes, created_at, credit_limit, credit_days, is_vendor, linked_vendor_id FROM customers ORDER BY name ASC`
+    `SELECT id, name, name_ar, phone, email, address, building_no, street_name, district, city, postal_code, country, vat_number, cr_number, notes, created_at, credit_limit, credit_days, is_vendor, linked_vendor_id, latitude, longitude FROM customers ORDER BY name ASC`
   );
   if (!res[0]) return [];
 
@@ -8012,6 +8014,8 @@ export async function listCustomers(search?: string): Promise<Customer[]> {
       creditDays: Number(r[17] || 0),
       isVendor: Number(r[18] || 0) === 1,
       linkedVendorId: r[19] != null ? Number(r[19]) : null,
+      latitude: r[20] != null && r[20] !== '' ? Number(r[20]) : null,
+      longitude: r[21] != null && r[21] !== '' ? Number(r[21]) : null,
       totalSpent: Number(spentInfo.total.toFixed(2)),
       ordersCount: spentInfo.count,
     };
@@ -8050,6 +8054,8 @@ export async function createCustomer(input: {
   creditLimit?: number;
   creditDays?: number;
   isVendor?: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
   notes?: string;
 }): Promise<Customer> {
   const database = await getDb();
@@ -8057,12 +8063,14 @@ export async function createCustomer(input: {
   const creditLimit = Math.max(0, Number(input.creditLimit) || 0);
   const creditDays = Math.max(0, Math.floor(Number(input.creditDays) || 0));
   const isVendor = Boolean(input.isVendor);
+  const latitude = input.latitude != null && Number.isFinite(Number(input.latitude)) ? Number(input.latitude) : null;
+  const longitude = input.longitude != null && Number.isFinite(Number(input.longitude)) ? Number(input.longitude) : null;
   database.run(
     `INSERT INTO customers (
       name, name_ar, phone, email, address,
       building_no, street_name, district, city, postal_code, country,
-      vat_number, cr_number, credit_limit, credit_days, is_vendor, notes, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      vat_number, cr_number, credit_limit, credit_days, is_vendor, latitude, longitude, notes, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       input.name.trim(),
       (input.nameAr || '').trim(),
@@ -8080,6 +8088,8 @@ export async function createCustomer(input: {
       creditLimit,
       creditDays,
       isVendor ? 1 : 0,
+      latitude,
+      longitude,
       (input.notes || '').trim(),
       now,
     ]
@@ -8107,6 +8117,8 @@ export async function createCustomer(input: {
     creditDays,
     isVendor,
     linkedVendorId,
+    latitude,
+    longitude,
     notes: (input.notes || '').trim(),
     createdAt: now,
     totalSpent: 0,
@@ -8133,22 +8145,32 @@ export async function updateCustomer(
     creditLimit?: number;
     creditDays?: number;
     isVendor?: boolean;
+    latitude?: number | null;
+    longitude?: number | null;
     notes?: string;
   }
 ): Promise<Customer | null> {
   const database = await getDb();
   const existingRes = database.exec(
-    `SELECT id, name, name_ar, phone, email, address, building_no, street_name, district, city, postal_code, country, vat_number, cr_number, notes, created_at, credit_limit, credit_days, is_vendor FROM customers WHERE id = ?`,
+    `SELECT id, name, name_ar, phone, email, address, building_no, street_name, district, city, postal_code, country, vat_number, cr_number, notes, created_at, credit_limit, credit_days, is_vendor, latitude, longitude FROM customers WHERE id = ?`,
     [id]
   );
   if (!existingRes[0]?.values[0]) return null;
   const current = existingRes[0].values[0];
+  const nextLat =
+    input.latitude !== undefined
+      ? (input.latitude != null && Number.isFinite(Number(input.latitude)) ? Number(input.latitude) : null)
+      : (current[19] != null && current[19] !== '' ? Number(current[19]) : null);
+  const nextLng =
+    input.longitude !== undefined
+      ? (input.longitude != null && Number.isFinite(Number(input.longitude)) ? Number(input.longitude) : null)
+      : (current[20] != null && current[20] !== '' ? Number(current[20]) : null);
 
   database.run(
     `UPDATE customers
      SET name = ?, name_ar = ?, phone = ?, email = ?, address = ?,
          building_no = ?, street_name = ?, district = ?, city = ?, postal_code = ?, country = ?,
-         vat_number = ?, cr_number = ?, credit_limit = ?, credit_days = ?, is_vendor = ?, notes = ?
+         vat_number = ?, cr_number = ?, credit_limit = ?, credit_days = ?, is_vendor = ?, latitude = ?, longitude = ?, notes = ?
      WHERE id = ?`,
     [
       input.name !== undefined ? input.name.trim() : String(current[1]),
@@ -8167,6 +8189,8 @@ export async function updateCustomer(
       input.creditLimit !== undefined ? Math.max(0, Number(input.creditLimit) || 0) : Number(current[16] || 0),
       input.creditDays !== undefined ? Math.max(0, Math.floor(Number(input.creditDays) || 0)) : Number(current[17] || 0),
       input.isVendor !== undefined ? (input.isVendor ? 1 : 0) : Number(current[18] || 0),
+      nextLat,
+      nextLng,
       input.notes !== undefined ? input.notes.trim() : String(current[14] || ''),
       id,
     ]

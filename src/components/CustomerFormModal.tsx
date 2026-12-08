@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Languages, Loader2, X } from 'lucide-react';
+import { ExternalLink, Languages, Loader2, MapPin, X } from 'lucide-react';
 import type { Customer } from '../types/pos';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateEnglishToArabic } from '../utils/arabicTranslate';
@@ -22,6 +22,8 @@ interface CustomerFormState {
   postalCode: string;
   country: string;
   address: string;
+  latitude: string;
+  longitude: string;
   notes: string;
 }
 
@@ -48,6 +50,8 @@ const EMPTY_FORM: CustomerFormState = {
   postalCode: '',
   country: 'Saudi Arabia',
   address: '',
+  latitude: '',
+  longitude: '',
   notes: '',
 };
 
@@ -85,6 +89,8 @@ const getCustomerForm = (customer: Customer | null): CustomerFormState =>
         postalCode: customer.postalCode || '',
         country: customer.country || 'Saudi Arabia',
         address: customer.address,
+        latitude: customer.latitude != null ? String(customer.latitude) : '',
+        longitude: customer.longitude != null ? String(customer.longitude) : '',
         notes: customer.notes,
       }
     : EMPTY_FORM;
@@ -99,6 +105,40 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [translatingAr, setTranslatingAr] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  const handleCaptureGpsLocation = () => {
+    setLocationError(null);
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationError(isRtl ? 'خدمة الموقع غير متوفرة على هذا الجهاز.' : 'GPS location is not available on this device.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setForm((prev) => ({
+          ...prev,
+          latitude: pos.coords.latitude.toFixed(6),
+          longitude: pos.coords.longitude.toFixed(6),
+        }));
+        setLocating(false);
+      },
+      (err) => {
+        setLocating(false);
+        setLocationError(
+          err.code === 1
+            ? isRtl
+              ? 'يرجى السماح بصلاحية الموقع للتطبيق.'
+              : 'Please allow Location permission for aptPOS.'
+            : isRtl
+              ? 'تعذر تحديد الموقع الحالي. تأكد من تفعيل GPS.'
+              : 'Could not read GPS position. Ensure GPS is enabled.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -119,6 +159,8 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
             ...form,
             creditLimit: form.creditLimit.trim() === '' ? 0 : Math.max(0, Number(form.creditLimit) || 0),
             creditDays: form.creditDays.trim() === '' ? 0 : Math.max(0, Math.floor(Number(form.creditDays) || 0)),
+            latitude: form.latitude.trim() === '' ? null : Number(form.latitude),
+            longitude: form.longitude.trim() === '' ? null : Number(form.longitude),
           }),
         }
       );
@@ -423,6 +465,93 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
             />
             <span>{isRtl ? 'هل هو مورد أيضاً؟ (يظهر في المشتريات)' : 'Is a Vendor (Display in Purchase Entries)'}</span>
           </label>
+
+          {/* Shop GPS Location Setup */}
+          <div className="rounded-xl border border-blue-200/80 bg-blue-50/50 p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <MapPin className="h-4 w-4 text-blue-700" />
+                <span>{isRtl ? 'موقع العميل (GPS)' : 'Customer GPS Location'}</span>
+              </div>
+              <button
+                type="button"
+                disabled={locating}
+                onClick={handleCaptureGpsLocation}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-blue-700 px-3 text-[11px] font-bold text-white shadow-2xs active:bg-blue-800 disabled:opacity-60"
+              >
+                {locating ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <MapPin className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {locating
+                    ? isRtl
+                      ? 'جاري تحديد الموقع...'
+                      : 'Locating...'
+                    : isRtl
+                      ? 'تحديد موقعي الحالي'
+                      : 'Use Current GPS'}
+                </span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                  {isRtl ? 'خط العرض (Latitude)' : 'Latitude'}
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={form.latitude}
+                  onChange={(e) => setForm({ ...form, latitude: e.target.value })}
+                  placeholder="24.713552"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-700 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                  {isRtl ? 'خط الطول (Longitude)' : 'Longitude'}
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={form.longitude}
+                  onChange={(e) => setForm({ ...form, longitude: e.target.value })}
+                  placeholder="46.675296"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-700 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {locationError && (
+              <div className="text-[11px] font-semibold text-red-700">{locationError}</div>
+            )}
+
+            {form.latitude.trim() && form.longitude.trim() && (
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    `${form.latitude.trim()},${form.longitude.trim()}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 underline"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  <span>{isRtl ? 'عرض على خرائط جوجل' : 'Open in Google Maps'}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, latitude: '', longitude: '' })}
+                  className="text-[11px] font-semibold text-slate-500 hover:text-red-600"
+                >
+                  {isRtl ? 'مسح الموقع' : 'Clear'}
+                </button>
+              </div>
+            )}
+          </div>
 
           <div>
             <label className="mb-1 block font-medium text-slate-700">{isRtl ? 'ملاحظات' : 'Preferences & Notes'}</label>
