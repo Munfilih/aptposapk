@@ -53,8 +53,15 @@ export function isRunningInElectron(): boolean {
   return typeof window !== 'undefined' && Boolean(window.electronAPI?.isElectron);
 }
 
+export function isRunningInCapacitorNative(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
+
 export function isRunningInStandalonePwa(): boolean {
   if (typeof window === 'undefined') return false;
+  if (isRunningInCapacitorNative()) return true;
   const mq = window.matchMedia?.('(display-mode: standalone)');
   const nav = window.navigator as Navigator & { standalone?: boolean };
   return Boolean(mq?.matches || nav.standalone === true);
