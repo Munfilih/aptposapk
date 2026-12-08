@@ -3,6 +3,7 @@ import {
   Banknote,
   CheckCircle2,
   CreditCard,
+  LocateFixed,
   MapPin,
   Navigation,
   Phone,
@@ -48,8 +49,66 @@ export const MobileCustomersView: React.FC<MobileCustomersViewProps> = ({
 
   const [query, setQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'due'>('all');
+  const [selectedRoute, setSelectedRoute] = useState('ALL');
+  const [sortByNearest, setSortByNearest] = useState(false);
+  const [myCoords, setMyCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+
+  const visitedTodaySet = useMemo(() => {
+    const set = new Set<string>();
+    for (const s of sales) {
+      if ((s.invoiceDate || s.createdAt || '').slice(0, 10) === todayKey) {
+        if (s.customerName) set.add(s.customerName.trim().toLowerCase());
+      }
+    }
+    for (const e of cashbookEntries) {
+      if ((e.entryDate || e.createdAt || '').slice(0, 10) === todayKey && e.accountName) {
+        set.add(e.accountName.trim().toLowerCase());
+      }
+    }
+    return set;
+  }, [sales, cashbookEntries, todayKey]);
+
+  const routeOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const cust of customers) {
+      if (cust.routeName && cust.routeName.trim()) set.add(cust.routeName.trim());
+    }
+    return ['ALL', ...Array.from(set)];
+  }, [customers]);
+
+  const distanceKm = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
+
+  const handleToggleNearest = () => {
+    if (sortByNearest) {
+      setSortByNearest(false);
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setMyCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          setSortByNearest(true);
+        },
+        () => {
+          setSortByNearest(false);
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+  };
 
   const [collectTarget, setCollectTarget] = useState<{ customer: Customer; due: number } | null>(null);
   const [collectAmount, setCollectAmount] = useState('');
@@ -93,18 +152,34 @@ export const MobileCustomersView: React.FC<MobileCustomersViewProps> = ({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return customers.filter((cust) => {
+    const list = customers.filter((cust) => {
       const due = balanceByCustomerName.get(cust.name.trim().toLowerCase()) || 0;
       if (filterMode === 'due' && due <= 0.009) return false;
+      if (selectedRoute !== 'ALL' && (cust.routeName || '').trim() !== selectedRoute) return false;
       if (!q) return true;
       return (
         cust.name.toLowerCase().includes(q) ||
         (cust.nameAr || '').toLowerCase().includes(q) ||
         (cust.phone || '').toLowerCase().includes(q) ||
-        (cust.vatNumber || '').toLowerCase().includes(q)
+        (cust.vatNumber || '').toLowerCase().includes(q) ||
+        (cust.routeName || '').toLowerCase().includes(q)
       );
     });
-  }, [customers, query, filterMode, balanceByCustomerName]);
+    if (sortByNearest && myCoords) {
+      return [...list].sort((a, b) => {
+        const da =
+          a.latitude != null && a.longitude != null
+            ? distanceKm(myCoords.lat, myCoords.lng, a.latitude, a.longitude)
+            : Number.POSITIVE_INFINITY;
+        const db =
+          b.latitude != null && b.longitude != null
+            ? distanceKm(myCoords.lat, myCoords.lng, b.latitude, b.longitude)
+            : Number.POSITIVE_INFINITY;
+        return da - db;
+      });
+    }
+    return list;
+  }, [customers, query, filterMode, selectedRoute, sortByNearest, myCoords, balanceByCustomerName]);
 
   const handleSubmitCollection = async () => {
     if (!collectTarget || collecting) return;
@@ -175,11 +250,11 @@ export const MobileCustomersView: React.FC<MobileCustomersViewProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <button
             type="button"
             onClick={() => setFilterMode('all')}
-            className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+            className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${
               filterMode === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
             }`}
           >
@@ -188,13 +263,42 @@ export const MobileCustomersView: React.FC<MobileCustomersViewProps> = ({
           <button
             type="button"
             onClick={() => setFilterMode('due')}
-            className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+            className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${
               filterMode === 'due' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-800'
             }`}
           >
-            {isRtl ? 'عليهم ذمم' : 'With Balance Due'}
+            {isRtl ? 'عليهم ذمم' : 'Balance Due'}
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleNearest}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold ${
+              sortByNearest ? 'bg-blue-700 text-white' : 'bg-blue-50 text-blue-800'
+            }`}
+          >
+            <LocateFixed className="h-3 w-3" />
+            <span>{isRtl ? 'الأقرب لي' : 'Nearest GPS'}</span>
           </button>
         </div>
+
+        {routeOptions.length > 1 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {routeOptions.map((rt) => (
+              <button
+                key={rt}
+                type="button"
+                onClick={() => setSelectedRoute(rt)}
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                  selectedRoute === rt
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-emerald-50 text-emerald-800'
+                }`}
+              >
+                {rt === 'ALL' ? (isRtl ? 'كل المسارات' : 'All Routes') : rt}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Customer Cards List */}
@@ -210,6 +314,11 @@ export const MobileCustomersView: React.FC<MobileCustomersViewProps> = ({
           filtered.map((cust) => {
             const due = balanceByCustomerName.get(cust.name.trim().toLowerCase()) || 0;
             const isB2B = Boolean(cust.vatNumber && /^\d{15}$/.test(cust.vatNumber.trim()));
+            const visitedToday = visitedTodaySet.has(cust.name.trim().toLowerCase());
+            const distKm =
+              myCoords && cust.latitude != null && cust.longitude != null
+                ? distanceKm(myCoords.lat, myCoords.lng, cust.latitude, cust.longitude)
+                : null;
             return (
               <div
                 key={cust.id}
@@ -223,7 +332,7 @@ export const MobileCustomersView: React.FC<MobileCustomersViewProps> = ({
                   className="flex items-start justify-between gap-2 cursor-pointer"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span className="truncate text-sm font-extrabold text-slate-900">
                         {isRtl && cust.nameAr ? cust.nameAr : cust.name}
                       </span>
@@ -234,6 +343,21 @@ export const MobileCustomersView: React.FC<MobileCustomersViewProps> = ({
                       >
                         {isB2B ? 'B2B' : 'B2C'}
                       </span>
+                      {visitedToday && (
+                        <span className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                          {isRtl ? 'تمت الزيارة ✓' : 'Visited ✓'}
+                        </span>
+                      )}
+                      {cust.routeName && (
+                        <span className="shrink-0 rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-700">
+                          {cust.routeName}
+                        </span>
+                      )}
+                      {distKm !== null && (
+                        <span className="shrink-0 rounded-full bg-sky-100 px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-sky-800">
+                          {distKm < 1 ? `${Math.round(distKm * 1000)}m` : `${distKm.toFixed(1)}km`}
+                        </span>
+                      )}
                     </div>
                     <div className="mt-0.5 truncate text-[11px] text-slate-500">
                       {[cust.phone, cust.address].filter(Boolean).join(' · ') ||

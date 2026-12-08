@@ -25,9 +25,12 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { ProductImage } from '../ProductImage';
 import { CustomerFormModal } from '../CustomerFormModal';
 import { MobileBillPreviewModal, type MobileBillPreviewData } from './MobileBillPreviewModal';
+import { MobileSignaturePad } from './MobileSignaturePad';
+import { shareBillAsPngImage } from '../../utils/receiptImageExport';
 import { calculateSalesTax } from '../../utils/salesTax';
 import { generateZatcaTlvBase64 } from '../../utils/zatcaQr';
 import type {
+  CashbookEntry,
   Customer,
   PaymentMethod,
   Product,
@@ -48,6 +51,8 @@ interface MobileCartLine {
 
 interface MobileVanSaleViewProps {
   products: Product[];
+  sales: Sale[];
+  cashbookEntries: CashbookEntry[];
   customers: Customer[];
   settings: StoreSettings;
   currentUser: UserSession | null;
@@ -59,6 +64,8 @@ interface MobileVanSaleViewProps {
 
 export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
   products,
+  sales,
+  cashbookEntries,
   customers,
   settings,
   currentUser,
@@ -92,6 +99,8 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
 
   const [completedSale, setCompletedSale] = useState<Sale | null>(null);
   const [completedQrDataUrl, setCompletedQrDataUrl] = useState<string>('');
+  const [completedSignatureUrl, setCompletedSignatureUrl] = useState<string>('');
+  const [podSignature, setPodSignature] = useState<string>('');
   const [previewBill, setPreviewBill] = useState<MobileBillPreviewData | null>(null);
 
   useEffect(() => {
@@ -109,6 +118,24 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
   const isB2B = Boolean(
     matchedCustomer?.vatNumber && /^\d{15}$/.test(matchedCustomer.vatNumber.trim())
   );
+
+  const matchedCustomerDue = useMemo(() => {
+    if (!matchedCustomer) return 0;
+    const key = matchedCustomer.name.trim().toLowerCase();
+    let due = 0;
+    for (const s of sales) {
+      if ((s.customerName || '').trim().toLowerCase() !== key) continue;
+      const pm = (s.paymentMethod || '').toLowerCase();
+      const paid = pm === 'credit' ? 0 : Math.min(Number(s.total || 0), Number(s.amountTendered ?? s.total ?? 0));
+      due += Math.max(0, Number(s.total || 0) - paid);
+    }
+    for (const e of cashbookEntries) {
+      if (e.direction === 'IN' && (e.accountName || '').trim().toLowerCase() === key) {
+        due = Math.max(0, due - Number(e.amount || 0));
+      }
+    }
+    return due;
+  }, [matchedCustomer, sales, cashbookEntries]);
 
   const saleableProducts = useMemo(
     () => products.filter((p) => p.showInSales !== false),
@@ -303,6 +330,8 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
 
       const savedSale = body as Sale;
       setCompletedSale(savedSale);
+      setCompletedSignatureUrl(podSignature);
+      setPodSignature('');
       setCheckoutOpen(false);
       setCart([]);
       setDiscountValue('');
@@ -808,6 +837,30 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
                   )}
                 </div>
 
+                {/* Credit Limit Guard Warning */}
+                {paymentMethod === 'Credit' && matchedCustomer && (matchedCustomer.creditLimit ?? 0) > 0 && (
+                  <div
+                    className={`rounded-xl px-3 py-2 text-[11px] font-bold ${
+                      matchedCustomerDue + totals.total > (matchedCustomer.creditLimit ?? 0)
+                        ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
+                        : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+                    }`}
+                  >
+                    {matchedCustomerDue + totals.total > (matchedCustomer.creditLimit ?? 0)
+                      ? isRtl
+                        ? `تنبيه: تجاوز الحد الائتماني (${c} ${(matchedCustomer.creditLimit ?? 0).toFixed(dec)}) — المستحق بعد الفاتورة: ${c} ${(matchedCustomerDue + totals.total).toFixed(dec)}`
+                        : `Credit Limit Warning: New due (${c} ${(matchedCustomerDue + totals.total).toFixed(dec)}) exceeds limit (${c} ${(matchedCustomer.creditLimit ?? 0).toFixed(dec)})`
+                      : isRtl
+                        ? `الحد الائتماني المتبقي: ${c} ${Math.max(0, (matchedCustomer.creditLimit ?? 0) - matchedCustomerDue - totals.total).toFixed(dec)}`
+                        : `Remaining Credit Limit: ${c} ${Math.max(0, (matchedCustomer.creditLimit ?? 0) - matchedCustomerDue - totals.total).toFixed(dec)}`}
+                  </div>
+                )}
+
+                {/* Customer Digital Signature (POD) for Credit / Delivery */}
+                {paymentMethod === 'Credit' && (
+                  <MobileSignaturePad value={podSignature} onChange={setPodSignature} />
+                )}
+
                 {/* Totals Breakdown */}
                 <div className="space-y-1 border-t border-slate-100 pt-2.5 text-xs">
                   <div className="flex justify-between text-slate-600">
@@ -836,6 +889,7 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
                       customerVatNumber: matchedCustomer?.vatNumber,
                       paymentMethod,
                       cashierName: currentUser?.displayName || currentUser?.username || 'Van Sales',
+                      signatureDataUrl: podSignature || undefined,
                       items: cart.map((l) => ({
                         name: l.product.name,
                         nameAr: l.product.nameAr,
@@ -916,6 +970,7 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
                     customerVatNumber: cust?.vatNumber,
                     paymentMethod: completedSale.paymentMethod || 'Cash',
                     cashierName: completedSale.cashierName || currentUser?.displayName || 'Van Sales',
+                    signatureDataUrl: completedSignatureUrl || undefined,
                     items: (completedSale.items || []).map((it) => ({
                       name: it.productName,
                       nameAr: it.nameAr,
@@ -939,11 +994,39 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => void handleShareReceiptText(completedSale)}
+                onClick={() => {
+                  const cust = customers.find((entry) => entry.name.trim() === (completedSale.customerName || '').trim());
+                  void shareBillAsPngImage(
+                    {
+                      receiptNumber: completedSale.receiptNumber,
+                      createdAt: completedSale.createdAt || new Date().toISOString(),
+                      customerName: completedSale.customerName || defaultCustomerName,
+                      customerVatNumber: cust?.vatNumber,
+                      paymentMethod: completedSale.paymentMethod || 'Cash',
+                      cashierName: completedSale.cashierName || currentUser?.displayName || 'Van Sales',
+                      signatureDataUrl: completedSignatureUrl || undefined,
+                      items: (completedSale.items || []).map((it) => ({
+                        name: it.productName,
+                        nameAr: it.nameAr,
+                        quantity: it.quantity,
+                        unitName: it.unitName,
+                        unitPrice: it.unitPrice,
+                        lineTotal: Number(it.lineTotal || it.unitPrice * it.quantity),
+                      })),
+                      subtotalExclTax: Number(
+                        Math.max(0, Number(completedSale.total || 0) - Number(completedSale.taxAmount || 0)).toFixed(dec)
+                      ),
+                      discountAmount: Number(completedSale.discountAmount || 0),
+                      taxAmount: Number(completedSale.taxAmount || 0),
+                      total: Number(completedSale.total || 0),
+                    },
+                    settings
+                  );
+                }}
                 className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 text-xs font-bold text-white active:bg-emerald-700"
               >
                 <Share2 className="h-4 w-4" />
-                <span>{isRtl ? 'مشاركة' : 'Share'}</span>
+                <span>{isRtl ? 'مشاركة' : 'Share PNG'}</span>
               </button>
               <button
                 type="button"

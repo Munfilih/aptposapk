@@ -183,11 +183,14 @@ export const MobileVanAppShell: React.FC<MobileVanAppShellProps> = ({
             onOpenCustomers={() => setRootTab('customers')}
             onOpenInventory={() => setRootTab('stock')}
             onOpenSalesHistory={() => openSecondaryModule('sales')}
+            onCreateCashbookEntry={onCreateCashbookEntry}
             onRefreshAll={onRefreshAll}
           />
         ) : rootTab === 'sale' ? (
           <MobileVanSaleView
             products={products}
+            sales={sales}
+            cashbookEntries={cashbookEntries}
             customers={customers}
             settings={settings}
             currentUser={currentUser}

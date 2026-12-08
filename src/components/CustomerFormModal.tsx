@@ -24,6 +24,7 @@ interface CustomerFormState {
   address: string;
   latitude: string;
   longitude: string;
+  routeName: string;
   notes: string;
 }
 
@@ -52,6 +53,7 @@ const EMPTY_FORM: CustomerFormState = {
   address: '',
   latitude: '',
   longitude: '',
+  routeName: '',
   notes: '',
 };
 
@@ -91,6 +93,7 @@ const getCustomerForm = (customer: Customer | null): CustomerFormState =>
         address: customer.address,
         latitude: customer.latitude != null ? String(customer.latitude) : '',
         longitude: customer.longitude != null ? String(customer.longitude) : '',
+        routeName: customer.routeName || '',
         notes: customer.notes,
       }
     : EMPTY_FORM;
@@ -523,6 +526,28 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
                   className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-700 focus:outline-none"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                {isRtl ? 'مسار / خط التوزيع (Route / Beat)' : 'Van Route / Beat Day'}
+              </label>
+              <input
+                type="text"
+                list="van-route-suggestions"
+                value={form.routeName}
+                onChange={(e) => setForm({ ...form, routeName: e.target.value })}
+                placeholder={isRtl ? 'مثال: مسار السبت - شمال' : 'e.g. Saturday - North'}
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-700 focus:outline-none"
+              />
+              <datalist id="van-route-suggestions">
+                <option value="Saturday" />
+                <option value="Sunday" />
+                <option value="Monday" />
+                <option value="Tuesday" />
+                <option value="Wednesday" />
+                <option value="Thursday" />
+              </datalist>
             </div>
 
             {locationError && (

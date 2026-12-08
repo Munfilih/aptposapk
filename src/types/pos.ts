@@ -214,6 +214,7 @@ export interface Customer {
   linkedVendorId?: number | null;
   latitude?: number | null;
   longitude?: number | null;
+  routeName?: string;
   notes: string;
   createdAt: string;
   totalSpent: number;

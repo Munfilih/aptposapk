@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Capacitor } from '@capacitor/core';
-import { Share } from '@capacitor/share';
 import QRCode from 'qrcode';
-import { ArrowLeft, Printer, Share2 } from 'lucide-react';
+import { ArrowLeft, Image as ImageIcon, Printer, Share2 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { generateZatcaTlvBase64 } from '../../utils/zatcaQr';
+import { shareBillAsPngImage } from '../../utils/receiptImageExport';
 import type { StoreSettings } from '../../types/pos';
 
 export interface MobileBillPreviewData {
@@ -15,6 +14,7 @@ export interface MobileBillPreviewData {
   customerVatNumber?: string;
   paymentMethod: string;
   cashierName: string;
+  signatureDataUrl?: string;
   items: Array<{
     name: string;
     nameAr?: string;
@@ -69,38 +69,8 @@ export const MobileBillPreviewModal: React.FC<MobileBillPreviewModalProps> = ({
     };
   }, [bill, settings.storeName, settings.taxId]);
 
-  const handleShare = async () => {
-    const text = [
-      `${settings.storeName}${settings.storeNameAr ? ` / ${settings.storeNameAr}` : ''}`,
-      settings.taxId ? `VAT: ${settings.taxId}` : '',
-      isB2B ? 'TAX INVOICE / فاتورة ضريبية' : 'SIMPLIFIED TAX INVOICE / فاتورة ضريبية مبسطة',
-      `Invoice: ${bill.receiptNumber}`,
-      `Date: ${bill.createdAt.replace('T', ' ').slice(0, 16)}`,
-      `Customer: ${bill.customerName}`,
-      `Payment: ${bill.paymentMethod}`,
-      '----------------------------',
-      ...bill.items.map(
-        (it) => `${it.name} (${it.quantity} × ${it.unitPrice.toFixed(dec)}) = ${c} ${it.lineTotal.toFixed(dec)}`
-      ),
-      '----------------------------',
-      bill.discountAmount > 0 ? `Discount: -${c} ${bill.discountAmount.toFixed(dec)}` : '',
-      `VAT: ${c} ${bill.taxAmount.toFixed(dec)}`,
-      `TOTAL: ${c} ${bill.total.toFixed(dec)}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    if (Capacitor.isNativePlatform()) {
-      await Share.share({
-        title: `Bill ${bill.receiptNumber}`,
-        text,
-        dialogTitle: `Share Bill ${bill.receiptNumber}`,
-      });
-    } else if (navigator.share) {
-      await navigator.share({ title: `Bill ${bill.receiptNumber}`, text }).catch(() => {});
-    } else {
-      await navigator.clipboard?.writeText(text);
-    }
+  const handleShareImage = async () => {
+    await shareBillAsPngImage(bill, settings);
   };
 
   return (
@@ -133,11 +103,11 @@ export const MobileBillPreviewModal: React.FC<MobileBillPreviewModalProps> = ({
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
-            onClick={() => void handleShare()}
+            onClick={() => void handleShareImage()}
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-600 px-3 text-xs font-bold text-white active:bg-emerald-700"
           >
-            <Share2 className="h-3.5 w-3.5" />
-            <span>{isRtl ? 'مشاركة' : 'Share'}</span>
+            <ImageIcon className="h-3.5 w-3.5" />
+            <span>{isRtl ? 'مشاركة صورة' : 'Share PNG'}</span>
           </button>
           <button
             type="button"
@@ -281,6 +251,20 @@ export const MobileBillPreviewModal: React.FC<MobileBillPreviewModalProps> = ({
               </span>
             </div>
           </div>
+
+          {/* Customer POD Signature */}
+          {bill.signatureDataUrl && (
+            <div className="mt-2 flex flex-col items-center border-t border-dashed border-slate-300 pt-2.5">
+              <span className="text-[10px] font-bold uppercase text-slate-500">
+                {isRtl ? 'توقيع العميل (استلام البضاعة)' : 'Customer Signature (POD)'}
+              </span>
+              <img
+                src={bill.signatureDataUrl}
+                alt="Customer Signature"
+                className="mt-1 h-16 max-w-[220px] object-contain"
+              />
+            </div>
+          )}
 
           {/* ZATCA QR */}
           {qrUrl && (

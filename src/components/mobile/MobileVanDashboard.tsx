@@ -15,8 +15,16 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { MobileBillPreviewModal, type MobileBillPreviewData } from './MobileBillPreviewModal';
-import type { CashbookEntry, Customer, Product, Sale, StoreSettings, UserSession } from '../../types/pos';
-import { exportStandaloneDatabaseBackup } from '../../standalone/androidShareExport';
+import { MobileVanClosingModal } from './MobileVanClosingModal';
+import type {
+  CashbookEntry,
+  CreateCashbookEntryInput,
+  Customer,
+  Product,
+  Sale,
+  StoreSettings,
+  UserSession,
+} from '../../types/pos';
 
 interface MobileVanDashboardProps {
   sales: Sale[];
@@ -29,6 +37,7 @@ interface MobileVanDashboardProps {
   onOpenCustomers: () => void;
   onOpenInventory: () => void;
   onOpenSalesHistory: () => void;
+  onCreateCashbookEntry: (input: Omit<CreateCashbookEntryInput, 'createdBy'>) => Promise<void>;
   onRefreshAll: () => Promise<void>;
 }
 
@@ -51,13 +60,13 @@ export const MobileVanDashboard: React.FC<MobileVanDashboardProps> = ({
   onOpenCustomers,
   onOpenInventory,
   onOpenSalesHistory,
+  onCreateCashbookEntry,
   onRefreshAll,
 }) => {
   const { isRtl } = useLanguage();
   const c = settings.currencySymbol || 'SAR';
   const dec = settings.decimalPoints ?? 2;
-  const [backingUp, setBackingUp] = useState(false);
-  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const [closingOpen, setClosingOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [previewBill, setPreviewBill] = useState<MobileBillPreviewData | null>(null);
 
@@ -110,19 +119,6 @@ export const MobileVanDashboard: React.FC<MobileVanDashboardProps> = ({
   }, [sales, cashbookEntries, products, today]);
 
   const recentSales = useMemo(() => sales.slice(0, 6), [sales]);
-
-  const handleBackup = async () => {
-    setBackingUp(true);
-    setBackupNotice(null);
-    try {
-      await exportStandaloneDatabaseBackup();
-      setBackupNotice(isRtl ? 'تم تصدير النسخة الاحتياطية بنجاح' : 'Backup ready to share!');
-    } catch (err) {
-      setBackupNotice(err instanceof Error ? err.message : 'Backup failed');
-    } finally {
-      setBackingUp(false);
-    }
-  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -310,23 +306,17 @@ export const MobileVanDashboard: React.FC<MobileVanDashboardProps> = ({
 
           <button
             type="button"
-            disabled={backingUp}
-            onClick={() => void handleBackup()}
-            className="flex flex-col items-center gap-1.5 rounded-2xl bg-white p-3 text-center shadow-2xs ring-1 ring-slate-200/70 active:scale-95 transition-transform disabled:opacity-60"
+            onClick={() => setClosingOpen(true)}
+            className="flex flex-col items-center gap-1.5 rounded-2xl bg-white p-3 text-center shadow-2xs ring-1 ring-slate-200/70 active:scale-95 transition-transform"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-100 text-violet-700">
               <Download className="h-5 w-5" />
             </span>
             <span className="text-[11px] font-bold text-slate-800 leading-tight">
-              {backingUp ? '...' : isRtl ? 'نسخ احتياطي' : 'Backup'}
+              {isRtl ? 'إغلاق الفان' : 'Van Close'}
             </span>
           </button>
         </div>
-        {backupNotice && (
-          <div className="rounded-2xl bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-800 ring-1 ring-blue-200">
-            {backupNotice}
-          </div>
-        )}
       </section>
 
       {/* Recent Invoices */}
@@ -425,6 +415,17 @@ export const MobileVanDashboard: React.FC<MobileVanDashboardProps> = ({
           bill={previewBill}
           settings={settings}
           onClose={() => setPreviewBill(null)}
+        />
+      )}
+      {closingOpen && (
+        <MobileVanClosingModal
+          sales={sales}
+          products={products}
+          cashbookEntries={cashbookEntries}
+          settings={settings}
+          currentUser={currentUser}
+          onCreateCashbookEntry={onCreateCashbookEntry}
+          onClose={() => setClosingOpen(false)}
         />
       )}
     </div>
