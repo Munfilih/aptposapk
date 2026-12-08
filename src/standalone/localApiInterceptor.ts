@@ -1,4 +1,11 @@
 import * as db from '../../server/db';
+import {
+  activateStandaloneDemo,
+  activateStandaloneRegistration,
+  getCurrentStandaloneDemoAccess,
+  submitStandaloneDemoRequest,
+  translateTextToArabicNative,
+} from './registrationPortal';
 import { flushVirtualFs, getStoredDbBytes } from './vfsStore';
 
 type LocalRouteResult = { status: number; body: unknown; binary?: Uint8Array; contentType?: string };
@@ -73,6 +80,9 @@ async function dispatchLocalApi(
     if (m === 'GET' && p === '/api/terminals') {
       return { status: 200, body: [] };
     }
+    if (m === 'POST' && p === '/api/terminals/heartbeat') {
+      return { status: 200, body: { ok: true, standalone: true } };
+    }
     if (m === 'GET' && p === '/api/dashboard/summary') {
       return { status: 200, body: await db.getDashboardSummary() };
     }
@@ -81,17 +91,78 @@ async function dispatchLocalApi(
       return { status: 200, body: { systemCode } };
     }
     if (m === 'GET' && p === '/api/registration/demo-access') {
-      const settings = await db.getSettings();
-      const systemCode = await db.getRegistrationSystemCode();
+      return { status: 200, body: await getCurrentStandaloneDemoAccess('check') };
+    }
+    if (m === 'POST' && p === '/api/registration/activate') {
+      const body = await parseJsonBody(init);
+      const key = typeof body.registrationKey === 'string' ? body.registrationKey : '';
+      return await activateStandaloneRegistration(key);
+    }
+    if (m === 'POST' && p === '/api/registration/demo-requests') {
+      const body = await parseJsonBody(init);
+      return await submitStandaloneDemoRequest(body);
+    }
+    if (m === 'POST' && p === '/api/registration/demo-activate') {
+      const body = await parseJsonBody(init);
+      return await activateStandaloneDemo(body);
+    }
+    if (m === 'POST' && p === '/api/registration/requests') {
+      const body = await parseJsonBody(init);
+      if (body.requestType !== 'demo' && body.requestType !== 'license') {
+        return { status: 400, body: { error: 'Choose demo activation or license registration.' } };
+      }
+      const reqRecord = await db.createRegistrationRequest({
+        requestType: body.requestType,
+        systemCode: typeof body.systemCode === 'string' ? body.systemCode : '',
+        submittedKey: typeof body.submittedKey === 'string' ? body.submittedKey : '',
+        requestedBy: typeof body.requestedBy === 'string' ? body.requestedBy : '',
+      });
       return {
-        status: 200,
+        status: 201,
         body: {
-          systemCode,
-          registeredSystem: settings.registeredSystem === true,
-          demoActive: true,
-          demoExpiresAt: null,
+          requestId: reqRecord.id,
+          status: reqRecord.status,
+          message: 'Your request was received and is awaiting approval.',
         },
       };
+    }
+    if (m === 'POST' && p === '/api/registration/admin/list') {
+      const body = await parseJsonBody(init);
+      const admin = typeof body.password === 'string' ? await db.authenticateUser('aptadmin', body.password) : null;
+      if (!admin || admin.username.toLowerCase() !== 'aptadmin') {
+        return { status: 401, body: { error: 'Enter the valid aptadmin password to view requests.' } };
+      }
+      return { status: 200, body: await db.listRegistrationRequests() };
+    }
+    if (m === 'POST' && /^\/api\/registration\/admin\/\d+\/review$/.test(p)) {
+      const body = await parseJsonBody(init);
+      const admin = typeof body.password === 'string' ? await db.authenticateUser('aptadmin', body.password) : null;
+      if (!admin || admin.username.toLowerCase() !== 'aptadmin') {
+        return { status: 401, body: { error: 'Enter the valid aptadmin password to review requests.' } };
+      }
+      const id = Number(p.split('/')[4]);
+      const status = body.status;
+      if (status !== 'approved' && status !== 'rejected') {
+        return { status: 400, body: { error: 'Choose a valid review status.' } };
+      }
+      const reviewed = await db.reviewRegistrationRequest(id, status);
+      if (!reviewed) return { status: 404, body: { error: 'Request not found or already reviewed.' } };
+      return { status: 200, body: reviewed };
+    }
+    if (m === 'POST' && p === '/api/translate/ar') {
+      const body = await parseJsonBody(init);
+      const text = typeof body.text === 'string' ? body.text : '';
+      const translation = await translateTextToArabicNative(text);
+      return { status: 200, body: { translation } };
+    }
+    if (m === 'POST' && p === '/api/settings/activate-version') {
+      const body = await parseJsonBody(init);
+      const updated = await db.updateSettings(body as Parameters<typeof db.updateSettings>[0]);
+      return { status: 200, body: updated };
+    }
+    if (m === 'GET' && p === '/api/shifts/daily-report') {
+      const date = q.get('date') || new Date().toISOString().slice(0, 10);
+      return { status: 200, body: await db.getDailyCounterShiftReport(date) };
     }
 
     // ── AUTH / LOGIN / USERS ──────────────────────────────────────────
