@@ -4,32 +4,59 @@ const sharp = require('sharp');
 
 const resDir = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'res');
 
+// Legacy rounded-square Android icon (full-bleed gradient + crisp white aptPOS mark)
 const fullIconSvg = Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 136">
-    <defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00B4FF"/><stop offset="1" stop-color="#0A4BD9"/></linearGradient></defs>
-    <rect width="136" height="136" rx="28" fill="url(#b)"/>
-    <path d="M37 56h62l8 54H29l8-54Zm18-2c0-15 9-25 23-25s23 10 23 25" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M51 79c11 14 23 14 34 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+    <defs>
+      <linearGradient id="b" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#00B4FF"/>
+        <stop offset="50%" stop-color="#007BFF"/>
+        <stop offset="100%" stop-color="#0A4BD9"/>
+      </linearGradient>
+      <filter id="s" x="-15%" y="-15%" width="130%" height="135%">
+        <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#06287A" flood-opacity="0.32"/>
+      </filter>
+    </defs>
+    <rect x="8" y="8" width="176" height="176" rx="42" fill="url(#b)"/>
+    <g transform="translate(36, 36) scale(0.88)" filter="url(#s)">
+      <path d="M37 56h62l8 54H29l8-54Zm18-2c0-15 9-25 23-25s23 10 23 25" fill="none" stroke="#fff" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M51 79c11 14 23 14 34 0" fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round"/>
+    </g>
   </svg>`
 );
 
+// Legacy circular Android icon
 const roundIconSvg = Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 136">
-    <defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00B4FF"/><stop offset="1" stop-color="#0A4BD9"/></linearGradient></defs>
-    <circle cx="68" cy="68" r="68" fill="url(#b)"/>
-    <path d="M37 56h62l8 54H29l8-54Zm18-2c0-15 9-25 23-25s23 10 23 25" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M51 79c11 14 23 14 34 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+    <defs>
+      <linearGradient id="b" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#00B4FF"/>
+        <stop offset="50%" stop-color="#007BFF"/>
+        <stop offset="100%" stop-color="#0A4BD9"/>
+      </linearGradient>
+      <filter id="s" x="-15%" y="-15%" width="130%" height="135%">
+        <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#06287A" flood-opacity="0.32"/>
+      </filter>
+    </defs>
+    <circle cx="96" cy="96" r="88" fill="url(#b)"/>
+    <g transform="translate(36, 36) scale(0.88)" filter="url(#s)">
+      <path d="M37 56h62l8 54H29l8-54Zm18-2c0-15 9-25 23-25s23 10 23 25" fill="none" stroke="#fff" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M51 79c11 14 23 14 34 0" fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round"/>
+    </g>
   </svg>`
 );
 
-// Adaptive icon foreground: full-bleed blue gradient with white bag centered inside the 66% safe zone
+// Official Android Adaptive Icon Foreground (108dp canvas, TRANSPARENT background, glyph centered inside 66dp safe zone)
 const fgIconSvg = Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-    <defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00B4FF"/><stop offset="1" stop-color="#0A4BD9"/></linearGradient></defs>
-    <rect width="200" height="200" fill="url(#b)"/>
-    <g transform="translate(32, 32)">
-      <path d="M37 56h62l8 54H29l8-54Zm18-2c0-15 9-25 23-25s23 10 23 25" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M51 79c11 14 23 14 34 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+    <defs>
+      <filter id="s" x="-20%" y="-20%" width="140%" height="145%">
+        <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#052169" flood-opacity="0.35"/>
+      </filter>
+    </defs>
+    <g transform="translate(27, 27) scale(0.397)" filter="url(#s)">
+      <path d="M37 56h62l8 54H29l8-54Zm18-2c0-15 9-25 23-25s23 10 23 25" fill="none" stroke="#fff" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M51 79c11 14 23 14 34 0" fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round"/>
     </g>
   </svg>`
 );
@@ -50,22 +77,5 @@ const densities = [
     await sharp(fgIconSvg).resize(d.fg, d.fg).png().toFile(path.join(dir, 'ic_launcher_foreground.png'));
   }
 
-  const splashDirs = fs.readdirSync(resDir).filter((name) => name.startsWith('drawable'));
-  for (const dirName of splashDirs) {
-    const splashPath = path.join(resDir, dirName, 'splash.png');
-    if (!fs.existsSync(splashPath)) continue;
-    const meta = await sharp(splashPath).metadata();
-    const w = meta.width || 480;
-    const h = meta.height || 800;
-    const iconSize = Math.round(Math.min(w, h) * 0.28);
-    const iconBuf = await sharp(fullIconSvg).resize(iconSize, iconSize).png().toBuffer();
-    await sharp({
-      create: { width: w, height: h, channels: 4, background: { r: 15, g: 23, b: 42, alpha: 1 } },
-    })
-      .composite([{ input: iconBuf, gravity: 'center' }])
-      .png()
-      .toFile(splashPath);
-  }
-
-  console.log('Generated all aptPOS Android launcher icons and splash screens!');
+  console.log('Generated exact Android Adaptive Launcher Icons!');
 })();
