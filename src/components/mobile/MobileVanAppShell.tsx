@@ -14,6 +14,7 @@ import { MobileVanSaleView } from './MobileVanSaleView';
 import { MobileCustomersView } from './MobileCustomersView';
 import { MobileInventoryView } from './MobileInventoryView';
 import { MobileMoreDrawerView } from './MobileMoreDrawerView';
+import { MobileSalesHistoryView } from './MobileSalesHistoryView';
 import type { NavTab } from '../TopBar';
 import type {
   CashbookEntry,
@@ -158,9 +159,18 @@ export const MobileVanAppShell: React.FC<MobileVanAppShellProps> = ({
       {/* Main Content Area */}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
         {secondaryOpen ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            {children}
-          </div>
+          activeModuleTab === 'sales' ? (
+            <MobileSalesHistoryView
+              sales={sales}
+              customers={customers}
+              settings={settings}
+              onRefreshAll={onRefreshAll}
+            />
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              {children}
+            </div>
+          )
         ) : rootTab === 'home' ? (
           <MobileVanDashboard
             sales={sales}
