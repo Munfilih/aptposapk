@@ -54,6 +54,7 @@ import {
   Clock,
   ArrowUp,
   ArrowDown,
+  ArrowLeft,
 } from 'lucide-react';
 import type {
   AppScreenMode,
@@ -762,6 +763,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     () => getCardDimensionInputs(settings)
   );
   const activeSettingsSection = activeSection;
+  const [mobileSettingsDetailOpen, setMobileSettingsDetailOpen] = useState(false);
   const settingsViewRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -2213,70 +2215,119 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </nav>
           </aside>
 
-          {/* Mobile / Tablet Compact Groupwise Selector */}
-          <nav
-            aria-label="Settings sections"
-            role="tablist"
-            className="no-print space-y-1.5 border-b border-slate-200 bg-slate-50 px-3 py-2 lg:hidden"
-          >
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              {settingsGroups.map((group) => {
-                const isExpanded = Boolean(expandedSettingsGroups[group.id]);
-                const hasActive = group.id === activeSettingsGroupId;
-                return (
-                  <button
-                    key={group.id}
-                    type="button"
-                    aria-expanded={isExpanded}
-                    onClick={() => toggleSettingsGroup(group.id)}
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                      isExpanded || hasActive
-                        ? 'bg-blue-700 text-white shadow-xs'
-                        : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'
+          {/* Native Android Settings Home List (Mobile / Tablet < lg) */}
+          {!mobileSettingsDetailOpen && (
+            <div
+              aria-label={isRtl ? 'أقسام الإعدادات' : 'Android Settings'}
+              className="no-print flex min-h-0 flex-1 flex-col bg-slate-100/90 lg:hidden"
+            >
+              <div className="shrink-0 space-y-3 px-4 pb-3 pt-4">
+                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+                  {isRtl ? 'الإعدادات' : 'Settings'}
+                </h1>
+                <div className="relative">
+                  <Search
+                    className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 ${
+                      isRtl ? 'right-3.5' : 'left-3.5'
                     }`}
-                  >
-                    <span>{isRtl ? group.labelAr : group.label}</span>
-                    <ChevronDown
-                      className={`h-3 w-3 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                      aria-hidden="true"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-            {settingsGroups.some((group) => expandedSettingsGroups[group.id]) && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                {settingsGroups
-                  .filter((group) => expandedSettingsGroups[group.id])
-                  .flatMap((group) => group.sections)
-                  .map((section) => {
-                    const SectionIcon = section.icon;
-                    const active = activeSettingsSection === section.id;
-                    return (
-                      <button
-                        key={section.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => onActiveSectionChange(section.id)}
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                          active
-                            ? 'bg-white text-blue-700 shadow-xs ring-1 ring-blue-200'
-                            : 'text-slate-600 hover:bg-slate-200/60'
-                        }`}
-                      >
-                        <SectionIcon className="h-3.5 w-3.5 shrink-0" />
-                        <span>{isRtl ? section.labelAr : section.label}</span>
-                      </button>
-                    );
-                  })}
+                  />
+                  <input
+                    type="search"
+                    value={settingsNavSearch}
+                    onChange={(event) => setSettingsNavSearch(event.target.value)}
+                    placeholder={isRtl ? 'ابحث في الإعدادات...' : 'Search settings'}
+                    className={`h-11 w-full rounded-full border border-slate-200/80 bg-white text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 ${
+                      isRtl ? 'pr-10 pl-4' : 'pl-10 pr-4'
+                    }`}
+                  />
+                </div>
               </div>
-            )}
-          </nav>
+
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-6 pt-1">
+                {settingsGroups.map((group) => {
+                  const q = settingsNavSearch.trim().toLowerCase();
+                  const visibleSections = q
+                    ? group.sections.filter(
+                        (s) =>
+                          s.label.toLowerCase().includes(q) ||
+                          s.labelAr.toLowerCase().includes(q) ||
+                          s.description.toLowerCase().includes(q) ||
+                          s.descriptionAr.toLowerCase().includes(q)
+                      )
+                    : group.sections;
+                  if (visibleSections.length === 0) return null;
+                  const accent = SETTINGS_GROUP_ACCENTS[group.id] ?? DEFAULT_SETTINGS_ACCENT;
+                  return (
+                    <section key={group.id} className="space-y-1.5">
+                      <h2 className="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        {isRtl ? group.labelAr : group.label}
+                      </h2>
+                      <div className="overflow-hidden rounded-[22px] bg-white shadow-2xs ring-1 ring-slate-200/60 divide-y divide-slate-100">
+                        {visibleSections.map((section) => {
+                          const SectionIcon = section.icon;
+                          return (
+                            <button
+                              key={section.id}
+                              type="button"
+                              onClick={() => {
+                                onActiveSectionChange(section.id);
+                                setMobileSettingsDetailOpen(true);
+                              }}
+                              className="flex w-full items-center gap-3.5 px-4 py-3.5 text-start transition-colors active:bg-slate-100"
+                            >
+                              <span
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${accent.chip}`}
+                              >
+                                <SectionIcon className="h-5 w-5" aria-hidden="true" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[15px] font-semibold text-slate-900">
+                                  {isRtl ? section.labelAr : section.label}
+                                </span>
+                                <span className="block truncate text-xs text-slate-500">
+                                  {isRtl ? section.descriptionAr : section.description}
+                                </span>
+                              </span>
+                              <ChevronRight
+                                className={`h-4 w-4 shrink-0 text-slate-400 ${isRtl ? 'rotate-180' : ''}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </>
       )}
 
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className={`relative min-h-0 min-w-0 flex-1 flex-col ${
+        showSectionNavigation && !mobileSettingsDetailOpen ? 'hidden lg:flex' : 'flex'
+      }`}>
+      {showSectionNavigation && mobileSettingsDetailOpen && activeSectionMeta && (
+        <div className="no-print sticky top-0 z-20 flex shrink-0 items-center gap-2.5 border-b border-slate-200/90 bg-white/95 px-3 py-2.5 backdrop-blur-sm lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileSettingsDetailOpen(false)}
+            aria-label={isRtl ? 'رجوع للإعدادات' : 'Back to Settings'}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-700 transition-colors active:bg-slate-100"
+          >
+            <ArrowLeft className={`h-5 w-5 ${isRtl ? 'rotate-180' : ''}`} />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-base font-bold text-slate-900">
+              {isRtl ? activeSectionMeta.labelAr : activeSectionMeta.label}
+            </h2>
+            <p className="truncate text-[11px] text-slate-500">
+              {isRtl ? activeSectionMeta.descriptionAr : activeSectionMeta.description}
+            </p>
+          </div>
+        </div>
+      )}
       <div className={`settings-content-scroll min-w-0 min-h-0 overflow-y-auto ${
         activeSettingsSection === 'updates' && updateSettingsPanel === 'software' ? 'hidden' : 'flex-1'
       }`}>
@@ -2286,7 +2337,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         >
           {activeSettingsSection === 'updates' && updateSettingsPanel === 'version' && renderUpdatePanelTabs()}
           {!printDocumentOnly && activeSectionMeta && (
-            <header className="flex items-center gap-3 border-b border-slate-200/80 pb-4">
+            <header className={`${showSectionNavigation ? 'hidden lg:flex' : 'flex'} items-center gap-3 border-b border-slate-200/80 pb-4`}>
               <span
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
                   (SETTINGS_GROUP_ACCENTS[activeSettingsGroupId] ?? DEFAULT_SETTINGS_ACCENT).chip
