@@ -1,0 +1,13 @@
+{
+  "appId": "com.aptpos.vansales",
+  "appName": "aptPOS VanSales",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
