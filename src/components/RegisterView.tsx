@@ -24,6 +24,7 @@ import {
   Barcode,
   History as HistoryIcon,
   Zap,
+  User,
   UserPlus,
   UtensilsCrossed,
   Truck,
@@ -401,6 +402,8 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
   const [ticketEditUnitId, setTicketEditUnitId] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
   const [isCustomerPickerOpen, setIsCustomerPickerOpen] = useState(false);
+  const [vanCustomerSheetOpen, setVanCustomerSheetOpen] = useState(false);
+  const [vanCustomerQuery, setVanCustomerQuery] = useState('');
 
   const flavorModalRef = useRef<HTMLDivElement>(null);
 
@@ -3122,37 +3125,84 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
         </div>
       )}
 
+      {/* Van Sales Customer-First Shop Selector Bar (Mobile < 900px) */}
+      <div className="min-[900px]:hidden flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-2.5 py-2">
+        <button
+          type="button"
+          onClick={() => {
+            setVanCustomerQuery('');
+            setVanCustomerSheetOpen(true);
+          }}
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-slate-50 px-3 py-2 text-start transition-colors active:bg-slate-100"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+            <User className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5">
+              <span className="truncate text-xs font-bold text-slate-900">
+                {customerName || defaultCustomerName}
+              </span>
+              <span
+                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${
+                  currentInvoiceType === 'B2B'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-slate-200/80 text-slate-600'
+                }`}
+              >
+                {currentInvoiceType}
+              </span>
+            </span>
+            <span className="block truncate text-[10px] text-slate-500">
+              {matchedCustomer?.phone
+                ? `${matchedCustomer.phone}${matchedCustomer.vatNumber ? ` · VAT ${matchedCustomer.vatNumber}` : ''}`
+                : isRtl
+                  ? 'اضغط لاختيار العميل أو المحل'
+                  : 'Tap to select shop / customer'}
+            </span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsCreateCustomerModalOpen(true)}
+          aria-label={isRtl ? 'عميل جديد' : 'New customer'}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 active:bg-blue-100"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      </div>
+
       {/* Mobile Switcher (< 900px) */}
       {!isRpos && (
-      <div className="min-[900px]:hidden p-2 bg-white border-b border-slate-200 flex items-center gap-2 shrink-0">
+      <div className="min-[900px]:hidden px-2.5 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={() => {
               setMobileTab('table');
               focusBarcodeInput();
           }}
-          className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 ${
+          className={`flex-1 py-2 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 ${
             mobileTab === 'table'
               ? 'bg-blue-700 text-white shadow-xs'
-              : 'bg-slate-100 text-slate-700'
+              : 'bg-white text-slate-700 ring-1 ring-slate-200'
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
           <span>
-              {isRtl ? `الأصناف (${totalUnitsInCart})` : `Scanned Table (${totalUnitsInCart})`}
+              {isRtl ? `السلة (${totalUnitsInCart})` : `Cart (${totalUnitsInCart})`}
           </span>
         </button>
         <button
           type="button"
           onClick={() => setMobileTab('checkout')}
-          className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 ${
+          className={`flex-1 py-2 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 ${
               mobileTab === 'checkout'
                 ? 'bg-blue-700 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-700'
+                : 'bg-white text-slate-700 ring-1 ring-slate-200'
           }`}
         >
           <ShoppingBag className="w-3.5 h-3.5" />
-          <span>{isRtl ? `الدفع · ${c} ${total.toFixed(2)}` : `Pay · ${c} ${total.toFixed(2)}`}</span>
+          <span>{isRtl ? `سريع · ${c} ${total.toFixed(2)}` : `Quick Items · ${c} ${total.toFixed(2)}`}</span>
         </button>
       </div>
       )}
@@ -3907,12 +3957,67 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                             {item.description}
                           </p>
                         )}
+                        {/* Mobile Always-Visible Android Touch Stepper Row */}
+                        <div className="col-span-2 mt-1.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 min-[900px]:hidden">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                removeFromCart(lineId);
+                              }}
+                              aria-label={isRtl ? 'حذف الصنف' : 'Delete item'}
+                              className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 text-red-600 active:bg-red-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setSelectedTicketItemId(lineId);
+                                openTicketItemEditor(item);
+                              }}
+                              className="h-8 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold text-slate-700 active:bg-slate-100"
+                            >
+                              {isRtl ? 'السعر' : 'Edit Price'}
+                            </button>
+                          </div>
+                          <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 p-0.5">
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                if (item.quantity > 1) adjustCartItemQuantity(lineId, -1);
+                                else removeFromCart(lineId);
+                              }}
+                              aria-label={isRtl ? 'إنقاص الكمية' : 'Decrease quantity'}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-slate-700 shadow-2xs active:scale-95"
+                            >
+                              <Minus className="h-3.5 w-3.5" />
+                            </button>
+                            <span className="min-w-[28px] text-center font-mono text-xs font-extrabold tabular-nums text-slate-900">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                adjustCartItemQuantity(lineId, 1);
+                              }}
+                              aria-label={isRtl ? 'زيادة الكمية' : 'Increase quantity'}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-700 text-white shadow-2xs active:scale-95"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
                       </div>
 
-                      {/* Slide-in Quantity (+/-) & Separate Delete Controls */}
+                      {/* Slide-in Quantity (+/-) & Separate Delete Controls (Desktop >= 900px) */}
                       <div
                         aria-hidden={!isSelected}
-                        className={`flex shrink-0 items-stretch gap-1.5 overflow-hidden transition-all duration-200 ease-out ${
+                        className={`hidden min-[900px]:flex shrink-0 items-stretch gap-1.5 overflow-hidden transition-all duration-200 ease-out ${
                           isSelected
                             ? `${isRtl ? 'mr-2' : 'ml-2'} w-[164px] translate-x-0 opacity-100 pointer-events-auto`
                             : 'w-0 translate-x-2 opacity-0 pointer-events-none'
@@ -4520,18 +4625,53 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
       </div>
 
       {!isRpos && mobileTab === 'table' && (
-        <div className="shrink-0 border-t border-slate-200 bg-white p-2 min-[900px]:hidden">
+        <div className="shrink-0 border-t border-slate-200 bg-white px-2.5 pt-2 pb-2.5 space-y-2 min-[900px]:hidden">
+          {cart.length > 0 && (
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: 'Cash' as PaymentMethod, label: isRtl ? 'نقدي' : 'Cash', activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+                  { id: 'Card' as PaymentMethod, label: isRtl ? 'شبكة / مدى' : 'Mada / Card', activeCls: 'bg-blue-700 text-white border-blue-700' },
+                  { id: 'Credit' as PaymentMethod, label: isRtl ? 'آجل (ذمم)' : 'Credit (Ajil)', activeCls: 'bg-amber-600 text-white border-amber-600' },
+                ] as const
+              ).map((pm) => {
+                const isSelectedPm = paymentMethod === pm.id;
+                return (
+                  <button
+                    key={pm.id}
+                    type="button"
+                    onClick={() => {
+                      handlePaymentMethodSelection(pm.id);
+                      handleOpenSettlement();
+                    }}
+                    className={`h-9 rounded-xl border text-[11px] font-bold transition-all active:scale-95 ${
+                      isSelectedPm
+                        ? pm.activeCls
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {pm.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <button
             type="button"
-            onClick={() => setMobileTab('checkout')}
+            onClick={() => {
+              if (cart.length > 0) handleOpenSettlement();
+              else setMobileTab('checkout');
+            }}
             aria-label={isRtl ? 'فتح تسوية الدفع' : 'Open settlement'}
-            className="flex w-full items-center justify-between rounded-lg bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-800"
+            className="flex h-11 w-full items-center justify-between rounded-2xl bg-blue-700 px-4 text-sm font-bold text-white shadow-sm transition-colors active:bg-blue-800"
           >
             <span className="flex items-center gap-2">
               <CreditCard className="h-4 w-4" />
-              {isRtl ? 'تسوية الدفع' : 'Open Settlement'}
+              {cart.length > 0
+                ? (isRtl ? `تحصيل (${totalUnitsInCart})` : `Checkout (${totalUnitsInCart})`)
+                : (isRtl ? 'إضافة أصناف' : 'Browse Fast Items')}
             </span>
-            <span className="font-mono tabular-nums">{c} {total.toFixed(2)}</span>
+            <span className="font-mono tabular-nums">{c} {total.toFixed(settings.decimalPoints ?? 2)}</span>
           </button>
         </div>
       )}
@@ -4570,7 +4710,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
 
       {!isRpos && (
         <footer
-          className={`${mobileTab === 'table' ? 'flex' : 'hidden min-[900px]:flex'} fixed bottom-0 left-0 z-40 h-[0.5cm] w-full min-[900px]:w-2/3 items-center border-t border-slate-200 bg-white px-2`}
+          className="hidden min-[900px]:flex fixed bottom-0 left-0 z-40 h-[0.5cm] w-full min-[900px]:w-2/3 items-center border-t border-slate-200 bg-white px-2"
         >
           <div className="flex w-full flex-nowrap items-center justify-between gap-1 overflow-hidden whitespace-nowrap text-[9px] text-slate-500">
             <span><kbd className="font-mono">F2</kbd> {isRtl ? 'مسح' : 'Scan'}</span>
@@ -6023,6 +6163,128 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
               >
                 {isRtl ? 'إغلاق الكتالوج (Esc)' : 'Close Catalog (Esc)'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Android Bottom Sheet Customer / Shop Picker */}
+      {vanCustomerSheetOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/60 min-[900px]:hidden"
+          onClick={() => setVanCustomerSheetOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[82dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl"
+          >
+            <div className="flex shrink-0 flex-col items-center border-b border-slate-200 px-4 pb-3 pt-2.5">
+              <span className="mb-2 h-1 w-10 rounded-full bg-slate-300" />
+              <div className="flex w-full items-center justify-between gap-2">
+                <h3 className="text-base font-bold text-slate-900">
+                  {isRtl ? 'اختر العميل / المحل' : 'Select Shop / Customer'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVanCustomerSheetOpen(false);
+                    setIsCreateCustomerModalOpen(true);
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-full bg-blue-700 px-3 text-xs font-bold text-white active:bg-blue-800"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{isRtl ? 'محل جديد' : 'New Shop'}</span>
+                </button>
+              </div>
+              <div className="relative mt-2.5 w-full">
+                <Search
+                  className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 ${
+                    isRtl ? 'right-3.5' : 'left-3.5'
+                  }`}
+                />
+                <input
+                  type="search"
+                  autoFocus
+                  value={vanCustomerQuery}
+                  onChange={(e) => setVanCustomerQuery(e.target.value)}
+                  placeholder={isRtl ? 'ابحث بالاسم أو الجوال أو الرقم الضريبي...' : 'Search shop name, phone, or VAT...'}
+                  className={`h-11 w-full rounded-2xl border border-slate-200 bg-slate-100 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none ${
+                    isRtl ? 'pr-10 pl-4' : 'pl-10 pr-4'
+                  }`}
+                />
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-slate-100 px-2 py-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomerName(defaultCustomerName);
+                  setVanCustomerSheetOpen(false);
+                }}
+                className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-start transition-colors active:bg-slate-100 ${
+                  customerName === defaultCustomerName ? 'bg-blue-50/80' : ''
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold text-slate-900">{defaultCustomerName}</div>
+                  <div className="text-[11px] text-slate-500">
+                    {isRtl ? 'عميل نقدي افتراضي (B2C)' : 'Default Cash Customer (B2C)'}
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                  B2C
+                </span>
+              </button>
+
+              {customers
+                .filter((cust) => {
+                  const q = vanCustomerQuery.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    cust.name.toLowerCase().includes(q) ||
+                    (cust.nameAr || '').toLowerCase().includes(q) ||
+                    (cust.phone || '').toLowerCase().includes(q) ||
+                    (cust.vatNumber || '').toLowerCase().includes(q)
+                  );
+                })
+                .map((cust) => {
+                  const selected = customerName.trim() === cust.name.trim();
+                  const custIsB2B = Boolean(cust.vatNumber && /^\d{15}$/.test(cust.vatNumber.trim()));
+                  return (
+                    <button
+                      key={cust.id}
+                      type="button"
+                      onClick={() => {
+                        setCustomerName(cust.name);
+                        setVanCustomerSheetOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-start transition-colors active:bg-slate-100 ${
+                        selected ? 'bg-blue-50/80' : ''
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-bold text-slate-900">
+                          {isRtl && cust.nameAr ? cust.nameAr : cust.name}
+                        </div>
+                        <div className="truncate text-[11px] text-slate-500">
+                          {[cust.phone, cust.vatNumber ? `VAT ${cust.vatNumber}` : '', cust.address]
+                            .filter(Boolean)
+                            .join(' · ') || (isRtl ? 'عميل مسجل' : 'Registered Customer')}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          custIsB2B
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {custIsB2B ? 'B2B' : 'B2C'}
+                      </span>
+                    </button>
+                  );
+                })}
             </div>
           </div>
         </div>
