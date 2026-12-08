@@ -14,6 +14,7 @@ import {
   Package,
   Plus,
   Printer,
+  ScanLine,
   Search,
   Share2,
   ShoppingBag,
@@ -25,6 +26,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { ProductImage } from '../ProductImage';
 import { CustomerFormModal } from '../CustomerFormModal';
 import { MobileBillPreviewModal, type MobileBillPreviewData } from './MobileBillPreviewModal';
+import { MobileBarcodeScannerModal } from './MobileBarcodeScannerModal';
 import { MobileSignaturePad } from './MobileSignaturePad';
 import { shareBillAsPngImage } from '../../utils/receiptImageExport';
 import { calculateSalesTax } from '../../utils/salesTax';
@@ -102,6 +104,30 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
   const [completedSignatureUrl, setCompletedSignatureUrl] = useState<string>('');
   const [podSignature, setPodSignature] = useState<string>('');
   const [previewBill, setPreviewBill] = useState<MobileBillPreviewData | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanToast, setScanToast] = useState<string | null>(null);
+
+  const handleBarcodeScanned = (rawCode: string) => {
+    setScannerOpen(false);
+    const code = rawCode.trim().toLowerCase();
+    if (!code) return;
+    const found = saleableProducts.find(
+      (p) =>
+        (p.barcode || '').trim().toLowerCase() === code ||
+        (p.sku || '').trim().toLowerCase() === code ||
+        (p.additionalBarcodes || []).some((ab) => (ab.barcode || '').trim().toLowerCase() === code) ||
+        (p.multiUnits || []).some((mu) => (mu.barcode || '').trim().toLowerCase() === code)
+    );
+    if (found) {
+      addProductToCart(found);
+      setScanToast(isRtl ? `تمت الإضافة: ${found.nameAr || found.name}` : `Added: ${found.name}`);
+      setTimeout(() => setScanToast(null), 2200);
+    } else {
+      setSearchQuery(rawCode);
+      setScanToast(isRtl ? `لم يتم العثور على الباركود: ${rawCode}` : `Barcode not found: ${rawCode}`);
+      setTimeout(() => setScanToast(null), 2600);
+    }
+  };
 
   useEffect(() => {
     if (preselectedCustomerName) {
@@ -473,6 +499,14 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
           </div>
           <button
             type="button"
+            onClick={() => setScannerOpen(true)}
+            aria-label={isRtl ? 'مسح الباركود بالكاميرا' : 'Scan barcode with camera'}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white shadow-xs active:bg-blue-800"
+          >
+            <ScanLine className="h-4.5 w-4.5" />
+          </button>
+          <button
+            type="button"
             onClick={() => setViewMode((m) => (m === 'grid' ? 'list' : 'grid'))}
             aria-label="Toggle view"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 active:bg-slate-200"
@@ -480,6 +514,12 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
             {viewMode === 'grid' ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
           </button>
         </div>
+
+        {scanToast && (
+          <div className="rounded-xl bg-slate-900 px-3 py-1.5 text-center text-[11px] font-bold text-white shadow-xs">
+            {scanToast}
+          </div>
+        )}
 
         {/* Category Filter Pills */}
         {categories.length > 1 && (
@@ -1168,6 +1208,14 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
           bill={previewBill}
           settings={settings}
           onClose={() => setPreviewBill(null)}
+        />
+      )}
+
+      {/* 9. Camera Barcode Scanner Modal */}
+      {scannerOpen && (
+        <MobileBarcodeScannerModal
+          onScanned={handleBarcodeScanned}
+          onClose={() => setScannerOpen(false)}
         />
       )}
     </div>

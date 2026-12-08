@@ -5,10 +5,12 @@ import {
   Minus,
   Package,
   Plus,
+  ScanLine,
   Search,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { ProductImage } from '../ProductImage';
+import { MobileBarcodeScannerModal } from './MobileBarcodeScannerModal';
 import type { Product, StoreSettings } from '../../types/pos';
 
 interface MobileInventoryViewProps {
@@ -33,6 +35,7 @@ export const MobileInventoryView: React.FC<MobileInventoryViewProps> = ({
   const [query, setQuery] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const counts = useMemo(() => {
     let low = 0;
@@ -81,21 +84,31 @@ export const MobileInventoryView: React.FC<MobileInventoryViewProps> = ({
     <div className="relative flex min-h-0 flex-1 flex-col bg-slate-100/90">
       {/* Header & Filter Pills */}
       <div className="shrink-0 bg-white px-3.5 pt-3 pb-2.5 border-b border-slate-200/80 space-y-2.5">
-        <div className="relative">
-          <Search
-            className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 ${
-              isRtl ? 'right-3.5' : 'left-3.5'
-            }`}
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={isRtl ? 'ابحث في مخزون الفان...' : 'Search van stock, SKU, barcode...'}
-            className={`h-10 w-full rounded-full border border-slate-200 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none ${
-              isRtl ? 'pr-9 pl-3' : 'pl-9 pr-3'
-            }`}
-          />
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 ${
+                isRtl ? 'right-3.5' : 'left-3.5'
+              }`}
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={isRtl ? 'ابحث في مخزون الفان...' : 'Search van stock, SKU, barcode...'}
+              className={`h-10 w-full rounded-full border border-slate-200 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none ${
+                isRtl ? 'pr-9 pl-3' : 'pl-9 pr-3'
+              }`}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setScannerOpen(true)}
+            aria-label={isRtl ? 'مسح الباركود بالكاميرا' : 'Scan barcode'}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white shadow-xs active:bg-blue-800"
+          >
+            <ScanLine className="h-4.5 w-4.5" />
+          </button>
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -258,6 +271,16 @@ export const MobileInventoryView: React.FC<MobileInventoryViewProps> = ({
         <Plus className="h-5 w-5" />
         <span>{isRtl ? 'منتج جديد' : 'Add Product'}</span>
       </button>
+
+      {scannerOpen && (
+        <MobileBarcodeScannerModal
+          onScanned={(code) => {
+            setScannerOpen(false);
+            setQuery(code);
+          }}
+          onClose={() => setScannerOpen(false)}
+        />
+      )}
     </div>
   );
 };
