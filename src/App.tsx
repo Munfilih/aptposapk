@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, Package, ShoppingBag, Users } from 'lucide-react';
 import { TopBar, type LauncherSummaryData, type NavTab } from './components/TopBar';
+import { MobileVanAppShell } from './components/mobile/MobileVanAppShell';
 import { FlyErpSideNav } from './components/FlyErpSideNav';
 import { RegisterView } from './components/RegisterView';
 import { ErpSalesView } from './components/ErpSalesView';
@@ -2865,6 +2865,15 @@ export function App() {
     vendors.length,
   ]);
 
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 900
+  );
+  useEffect(() => {
+    const onResize = () => setIsMobileViewport(window.innerWidth < 900);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   return (
     <LanguageProvider initialLanguage={settings.appLanguage}>
       <>
@@ -2903,7 +2912,7 @@ export function App() {
             data-screen-mode={effectiveScreenMode}
             className={`pos-app-shell${effectiveTab === 'register' ? ' sales-screen-compact-hints' : ''}${activeReceipt || flyErpCompletion ? ' invoice-print-open' : ''} h-[100dvh] max-h-[100dvh] w-screen flex flex-col bg-slate-50 text-slate-900 overflow-hidden`}
           >
-          {!loading && (
+          {!loading && !isMobileViewport && (
           <TopBar
             appName={appName}
             appScreenMode={effectiveScreenMode}
@@ -2969,6 +2978,33 @@ export function App() {
               }
             />
           ) : (
+            <MobileVanAppShell
+              enabled={isMobileViewport}
+              products={products}
+              sales={sales}
+              customers={customers}
+              cashbookEntries={cashbookEntries}
+              settings={settings}
+              currentUser={currentUser}
+              activeModuleTab={effectiveTab}
+              onSelectModuleTab={(tab) => {
+                if (tab === 'reports') setReportsInitialReport(null);
+                setActiveTab(tab);
+              }}
+              onOpenAddProduct={() => {
+                setActiveTab('inventory');
+                setProductCreateRequest((n) => n + 1);
+              }}
+              onOpenEditProduct={(prod) => {
+                setActiveTab('inventory');
+                setProductEditRequest({ product: prod, requestId: Date.now() });
+              }}
+              onCreateCashbookEntry={handleCreateCashbookEntry}
+              onRefreshAll={fetchAll}
+              onRefreshProducts={refreshProducts}
+              onRefreshCustomers={fetchAll}
+              onLogout={handleLogout}
+            >
             <main className="win11-app-content flex-1 flex min-h-0 overflow-hidden">
           {usesSideNav && (
             <FlyErpSideNav
@@ -4002,6 +4038,7 @@ export function App() {
           )}
           </div>
           </main>
+            </MobileVanAppShell>
           )}
 
           {salesInvoicePrintSettingsOpen && currentUser && hasPermission('settings') && (
@@ -4194,70 +4231,6 @@ export function App() {
               </section>
             </div>
           )}
-
-          {/* Native Android Van Sales 4-Tab Bottom Navigation Bar (Mobile < 900px) */}
-          <nav
-            aria-label={settings.appLanguage === 'ar' ? 'التنقل السريع' : 'Van Sales Navigation'}
-            className="no-print grid shrink-0 grid-cols-4 border-t border-slate-200/90 bg-white/98 px-1.5 py-1.5 shadow-[0_-2px_10px_rgba(15,23,42,0.05)] min-[900px]:hidden"
-          >
-            {(
-              [
-                {
-                  id: 'register' as NavTab,
-                  label: settings.appLanguage === 'ar' ? 'بيع' : 'Sale',
-                  icon: ShoppingBag,
-                  match: activeTab === 'register' || activeTab === 'sales',
-                },
-                {
-                  id: 'customers' as NavTab,
-                  label: settings.appLanguage === 'ar' ? 'العملاء' : 'Customers',
-                  icon: Users,
-                  match: activeTab === 'customers' || activeTab === 'ledger',
-                },
-                {
-                  id: 'inventory' as NavTab,
-                  label: settings.appLanguage === 'ar' ? 'مخزون الفان' : 'Van Stock',
-                  icon: Package,
-                  match: activeTab === 'inventory' || activeTab === 'purchases',
-                },
-                {
-                  id: 'reports' as NavTab,
-                  label: settings.appLanguage === 'ar' ? 'الملخص' : 'Summary',
-                  icon: BarChart3,
-                  match: activeTab === 'reports' || activeTab === 'accounts',
-                },
-              ] as const
-            ).map((navItem) => {
-              const NavIcon = navItem.icon;
-              return (
-                <button
-                  key={navItem.id}
-                  type="button"
-                  onClick={() => setActiveTab(navItem.id)}
-                  className="flex flex-col items-center justify-center gap-0.5 py-0.5 transition-colors"
-                >
-                  <span
-                    className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors ${
-                      navItem.match
-                        ? 'bg-blue-100 text-blue-700'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    <NavIcon className="h-4.5 w-4.5" strokeWidth={navItem.match ? 2.25 : 1.85} />
-                  </span>
-                  <span
-                    className={`text-[10px] leading-tight ${
-                      navItem.match
-                        ? 'font-bold text-blue-800'
-                        : 'font-semibold text-slate-500'
-                    }`}
-                  >
-                    {navItem.label}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
           </div>
         )}
         {closeDialogOpen && (
