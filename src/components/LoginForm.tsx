@@ -158,6 +158,13 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
   // Opening screen fade animation state
   const [splashState, setSplashState] = useState<'splash' | 'fading' | 'ready'>('splash');
+  const [keepLoggedIn, setKeepLoggedIn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('aptpos_keep_logged_in_v1') !== 'false';
+    } catch {
+      return true;
+    }
+  });
 
   useEffect(() => {
     // Stage 1: Display opening screen, then start fade-out at 1.4s
@@ -926,6 +933,27 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 />
               </div>
             </div>
+
+            <label className="flex items-center gap-2.5 pt-0.5 text-xs font-medium text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={keepLoggedIn}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setKeepLoggedIn(checked);
+                  try {
+                    localStorage.setItem('aptpos_keep_logged_in_v1', String(checked));
+                    if (!checked) {
+                      localStorage.removeItem('aptpos_persistent_user_v1');
+                    }
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-violet-500 focus:ring-violet-500"
+              />
+              <span>{isRtl ? 'تذكرني (البقاء مسجلاً للدخول)' : 'Keep me logged in'}</span>
+            </label>
 
             <button
               type="submit"

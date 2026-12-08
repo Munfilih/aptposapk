@@ -378,9 +378,22 @@ export function App() {
   const [runtimeScreenMode, setRuntimeScreenMode] = useState<AppScreenMode | null>(null);
   const [currentUser, setCurrentUser] = useState<UserSession | null>(() => {
     try {
-      const stored = sessionStorage.getItem('counterline_user');
-      const user = stored ? JSON.parse(stored) : null;
-      return user?.username?.toLowerCase() === 'demo' ? null : user;
+      const sessionStored = sessionStorage.getItem('counterline_user');
+      if (sessionStored) {
+        const user = JSON.parse(sessionStored);
+        return user?.username?.toLowerCase() === 'demo' ? null : user;
+      }
+      if (localStorage.getItem('aptpos_keep_logged_in_v1') !== 'false') {
+        const persistentStored = localStorage.getItem('aptpos_persistent_user_v1');
+        if (persistentStored) {
+          const user = JSON.parse(persistentStored);
+          if (user && user.username?.toLowerCase() !== 'demo') {
+            sessionStorage.setItem('counterline_user', persistentStored);
+            return user;
+          }
+        }
+      }
+      return null;
     } catch {
       return null;
     }
@@ -1580,7 +1593,13 @@ export function App() {
     setLoginDemoRegistration(null);
     setLoginError(null);
     try {
-      sessionStorage.setItem('counterline_user', JSON.stringify(user));
+      const serialized = JSON.stringify(user);
+      sessionStorage.setItem('counterline_user', serialized);
+      if (localStorage.getItem('aptpos_keep_logged_in_v1') !== 'false') {
+        localStorage.setItem('aptpos_persistent_user_v1', serialized);
+      } else {
+        localStorage.removeItem('aptpos_persistent_user_v1');
+      }
     } catch {
       // storage disabled
     }
@@ -1606,6 +1625,7 @@ export function App() {
     setLoginDemoRegistration(null);
     try {
       sessionStorage.removeItem('counterline_user');
+      localStorage.removeItem('aptpos_persistent_user_v1');
     } catch {
       // ignore
     }
