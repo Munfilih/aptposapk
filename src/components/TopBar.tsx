@@ -2139,11 +2139,11 @@ export const TopBar: React.FC<TopBarProps> = ({
               </>
             ) : (
               <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:gap-4">
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <div className="relative min-w-[200px] flex-1">
+                <div className="flex shrink-0 items-center justify-between gap-1.5 sm:gap-2">
+                  <div className="relative min-w-0 flex-1 max-w-[185px] sm:max-w-xs">
                     <Search
                       aria-hidden="true"
-                      className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                      className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
                     />
                     <input
                       type="search"
@@ -2154,50 +2154,66 @@ export const TopBar: React.FC<TopBarProps> = ({
                           handleLauncherEntry(filteredLauncherItems[0]);
                         }
                       }}
-                      placeholder={language === 'ar' ? 'ابحث عن شاشة أو تقرير أو إعداد...' : 'Search screens, reports, or settings...'}
+                      placeholder={language === 'ar' ? 'بحث...' : 'Search...'}
                       aria-label={language === 'ar' ? 'بحث في الوحدات' : 'Search modules'}
-                      className="w-full rounded-xl border border-slate-200 bg-white/95 py-2 pe-3 ps-9 text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                      className="h-9 w-full rounded-xl border border-slate-200 bg-white/95 py-1.5 pe-2.5 ps-8 text-xs text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
                     />
                   </div>
 
-                  {/* Quick Layout Mode Switcher */}
-                  <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white/90 p-0.5 shadow-2xs">
-                    {(
-                      [
-                        { id: 'clean' as const, icon: Grid2x2, title: language === 'ar' ? 'أيقونات نظيفة' : 'Clean Icons' },
-                        { id: 'compact' as const, icon: LayoutList, title: language === 'ar' ? 'بطاقات مدمجة' : 'Compact Tiles' },
-                        { id: 'dashboard' as const, icon: LayoutGrid, title: language === 'ar' ? 'بطاقات لوحة التحكم' : 'Dashboard Cards' },
-                      ] as const
-                    ).map((m) => {
-                      const MIcon = m.icon;
-                      const active = launcherConfig.layoutMode === m.id;
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          title={m.title}
-                          aria-label={m.title}
-                          onClick={() => updateLauncherConfig({ ...launcherConfig, layoutMode: m.id })}
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
-                            active
-                              ? 'bg-blue-700 text-white shadow-xs'
-                              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
-                          }`}
-                        >
-                          <MIcon className="h-3.5 w-3.5" />
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {/* Quick Layout Mode Switcher */}
+                    <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white/90 p-0.5 shadow-2xs">
+                      {(
+                        [
+                          { id: 'clean' as const, icon: Grid2x2, title: language === 'ar' ? 'أيقونات نظيفة' : 'Clean Icons' },
+                          { id: 'compact' as const, icon: LayoutList, title: language === 'ar' ? 'بطاقات مدمجة' : 'Compact Tiles' },
+                          { id: 'dashboard' as const, icon: LayoutGrid, title: language === 'ar' ? 'بطاقات لوحة التحكم' : 'Dashboard Cards' },
+                        ] as const
+                      ).map((m) => {
+                        const MIcon = m.icon;
+                        const active = launcherConfig.layoutMode === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            title={m.title}
+                            aria-label={m.title}
+                            onClick={() => updateLauncherConfig({ ...launcherConfig, layoutMode: m.id })}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                              active
+                                ? 'bg-blue-700 text-white shadow-xs'
+                                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                            }`}
+                          >
+                            <MIcon className="h-3.5 w-3.5" />
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setCustomizeLauncherOpen(true)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/95 px-3 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                    <span>{language === 'ar' ? 'تخصيص' : 'Customize'}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setCustomizeLauncherOpen(true)}
+                      title={language === 'ar' ? 'تخصيص' : 'Customize'}
+                      aria-label={language === 'ar' ? 'تخصيص' : 'Customize'}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-700 shadow-2xs transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 sm:w-auto sm:gap-1.5 sm:px-3"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      <span className="hidden text-xs font-bold sm:inline">
+                        {language === 'ar' ? 'تخصيص' : 'Customize'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectNavigationTab('settings')}
+                      title={language === 'ar' ? 'الإعدادات' : 'Settings'}
+                      aria-label={language === 'ar' ? 'الإعدادات' : 'Settings'}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-700 shadow-2xs transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                    >
+                      <SettingsIcon className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
 
                 {filteredLauncherItems.length === 0 && (
