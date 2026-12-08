@@ -539,7 +539,7 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
                       ×{qty}
                     </span>
                   )}
-                  <div className="mb-1.5 flex h-18 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-50">
+                  <div className="mb-1.5 flex h-18 w-full items-center justify-center overflow-hidden rounded-xl bg-white">
                     {prod.imagePath || prod.imageData ? (
                       <ProductImage
                         imagePath={prod.imagePath}
@@ -590,7 +590,7 @@ export const MobileVanSaleView: React.FC<MobileVanSaleViewProps> = ({
                   onClick={() => addProductToCart(prod)}
                   className="flex w-full items-center gap-3 px-3.5 py-3 text-start active:bg-slate-50"
                 >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-100">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white">
                     {prod.imagePath || prod.imageData ? (
                       <ProductImage
                         imagePath={prod.imagePath}

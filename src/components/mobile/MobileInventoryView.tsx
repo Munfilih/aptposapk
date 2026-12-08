@@ -159,7 +159,7 @@ export const MobileInventoryView: React.FC<MobileInventoryViewProps> = ({
                   onClick={() => onEditProduct(prod)}
                   className="flex items-center gap-3 cursor-pointer"
                 >
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-100">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white">
                     {prod.imagePath || prod.imageData ? (
                       <ProductImage
                         imagePath={prod.imagePath}
