@@ -78,7 +78,7 @@ class BrowserSqlJsAdapter implements CompatibleDatabase {
         while (stmt.step()) {
           values.push(stmt.get());
         }
-        if (columns.length === 0 && values.length === 0) return [];
+        if (values.length === 0) return [];
         return [{ columns, values }];
       } finally {
         stmt.free();
