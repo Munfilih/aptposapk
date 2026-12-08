@@ -1496,10 +1496,10 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const launcherGridColsClass = (() => {
     if (launcherConfig.layoutMode === 'clean') {
-      if (launcherConfig.columns === 4) return 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
-      if (launcherConfig.columns === 5) return 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5';
-      if (launcherConfig.columns === 6) return 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6';
-      return 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6';
+      if (launcherConfig.columns === 4) return 'grid-cols-4 sm:grid-cols-4 lg:grid-cols-4';
+      if (launcherConfig.columns === 5) return 'grid-cols-4 sm:grid-cols-5 lg:grid-cols-5';
+      if (launcherConfig.columns === 6) return 'grid-cols-4 sm:grid-cols-5 lg:grid-cols-6';
+      return 'grid-cols-4 sm:grid-cols-5 md:grid-cols-6';
     }
     if (launcherConfig.columns === 4) return 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
     if (launcherConfig.columns === 5) return 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5';
@@ -1527,19 +1527,19 @@ export const TopBar: React.FC<TopBarProps> = ({
           aria-label={label}
           title={label}
           onClick={() => handleLauncherEntry(entry)}
-          className="group relative flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-200/75 bg-white/90 px-3 py-4 text-center shadow-2xs transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:bg-white hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+          className="group relative flex flex-col items-center justify-start gap-1.5 rounded-2xl px-1 py-2 text-center transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
         >
           <span
             data-art={isTopLevelArt ? entry.id : undefined}
-            className="win11-launcher-icon relative flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105"
+            className="win11-launcher-icon relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[18px] shadow-md ring-1 ring-black/5 transition-transform duration-150 group-hover:scale-105 group-active:scale-90"
           >
             {isTopLevelArt ? (
               <LauncherAppArt id={entry.id} />
             ) : (
-              <Icon strokeWidth={1.75} className="relative z-10 h-6 w-6 text-blue-700" />
+              <Icon strokeWidth={1.9} className="relative z-10 h-6 w-6 text-blue-700" />
             )}
           </span>
-          <span className="line-clamp-2 w-full text-xs font-bold leading-snug text-slate-800 group-hover:text-blue-700">
+          <span className="line-clamp-2 w-full px-0.5 text-[11px] font-semibold leading-tight text-slate-800 group-hover:text-blue-700">
             {label}
           </span>
         </button>
