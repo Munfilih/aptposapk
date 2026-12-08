@@ -15,15 +15,18 @@ import { MobileCustomersView } from './MobileCustomersView';
 import { MobileInventoryView } from './MobileInventoryView';
 import { MobileMoreDrawerView } from './MobileMoreDrawerView';
 import { MobileSalesHistoryView } from './MobileSalesHistoryView';
+import { MobilePurchasesView } from './MobilePurchasesView';
 import type { NavTab } from '../TopBar';
 import type {
   CashbookEntry,
   CreateCashbookEntryInput,
   Customer,
   Product,
+  PurchaseEntry,
   Sale,
   StoreSettings,
   UserSession,
+  Vendor,
 } from '../../types/pos';
 
 export type MobileRootTab = 'home' | 'sale' | 'customers' | 'stock' | 'more';
@@ -32,6 +35,8 @@ interface MobileVanAppShellProps {
   enabled: boolean;
   products: Product[];
   sales: Sale[];
+  purchases: PurchaseEntry[];
+  vendors: Vendor[];
   customers: Customer[];
   cashbookEntries: CashbookEntry[];
   settings: StoreSettings;
@@ -42,7 +47,6 @@ interface MobileVanAppShellProps {
   onOpenEditProduct: (product: Product) => void;
   onCreateCashbookEntry: (input: Omit<CreateCashbookEntryInput, 'createdBy'>) => Promise<void>;
   onRefreshAll: () => Promise<void>;
-  onRefreshProducts: () => Promise<void>;
   onRefreshCustomers: () => Promise<void>;
   onLogout: () => void;
   children: React.ReactNode;
@@ -66,6 +70,8 @@ export const MobileVanAppShell: React.FC<MobileVanAppShellProps> = ({
   enabled,
   products,
   sales,
+  purchases,
+  vendors,
   customers,
   cashbookEntries,
   settings,
@@ -76,7 +82,6 @@ export const MobileVanAppShell: React.FC<MobileVanAppShellProps> = ({
   onOpenEditProduct,
   onCreateCashbookEntry,
   onRefreshAll,
-  onRefreshProducts,
   onRefreshCustomers,
   onLogout,
   children,
@@ -166,6 +171,14 @@ export const MobileVanAppShell: React.FC<MobileVanAppShellProps> = ({
               settings={settings}
               onRefreshAll={onRefreshAll}
             />
+          ) : activeModuleTab === 'purchases' ? (
+            <MobilePurchasesView
+              products={products}
+              purchases={purchases}
+              vendors={vendors}
+              settings={settings}
+              onRefreshAll={onRefreshAll}
+            />
           ) : (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               {children}
@@ -224,7 +237,6 @@ export const MobileVanAppShell: React.FC<MobileVanAppShellProps> = ({
               onOpenEditProduct(prod);
               setSecondaryOpen(true);
             }}
-            onRefreshProducts={onRefreshProducts}
           />
         ) : (
           <MobileMoreDrawerView

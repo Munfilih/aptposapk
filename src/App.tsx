@@ -3002,6 +3002,8 @@ export function App() {
               enabled={isMobileViewport}
               products={products}
               sales={sales}
+              purchases={purchases}
+              vendors={vendors}
               customers={customers}
               cashbookEntries={cashbookEntries}
               settings={settings}
@@ -3021,7 +3023,6 @@ export function App() {
               }}
               onCreateCashbookEntry={handleCreateCashbookEntry}
               onRefreshAll={fetchAll}
-              onRefreshProducts={refreshProducts}
               onRefreshCustomers={fetchAll}
               onLogout={handleLogout}
             >

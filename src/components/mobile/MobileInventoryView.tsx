@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Edit2,
-  Minus,
   Package,
   Plus,
   ScanLine,
@@ -18,7 +16,6 @@ interface MobileInventoryViewProps {
   settings: StoreSettings;
   onAddProduct: () => void;
   onEditProduct: (product: Product) => void;
-  onRefreshProducts: () => Promise<void>;
 }
 
 export const MobileInventoryView: React.FC<MobileInventoryViewProps> = ({
@@ -26,7 +23,6 @@ export const MobileInventoryView: React.FC<MobileInventoryViewProps> = ({
   settings,
   onAddProduct,
   onEditProduct,
-  onRefreshProducts,
 }) => {
   const { isRtl } = useLanguage();
   const c = settings.currencySymbol || 'SAR';
@@ -34,7 +30,6 @@ export const MobileInventoryView: React.FC<MobileInventoryViewProps> = ({
 
   const [query, setQuery] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
-  const [busyId, setBusyId] = useState<number | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
 
   const counts = useMemo(() => {
@@ -62,23 +57,6 @@ export const MobileInventoryView: React.FC<MobileInventoryViewProps> = ({
       );
     });
   }, [products, query, stockFilter]);
-
-  const adjustStock = async (product: Product, delta: number) => {
-    if (busyId === product.id) return;
-    setBusyId(product.id);
-    try {
-      const res = await fetch(`/api/products/${product.id}/stock`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ delta }),
-      });
-      if (res.ok) {
-        await onRefreshProducts();
-      }
-    } finally {
-      setBusyId(null);
-    }
-  };
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-slate-100/90">
@@ -219,40 +197,6 @@ export const MobileInventoryView: React.FC<MobileInventoryViewProps> = ({
                       {(isOut || isLow) && <AlertTriangle className="h-2.5 w-2.5" />}
                       {prod.stock} {prod.unit || 'ea'}
                     </span>
-                  </div>
-                </div>
-
-                {/* Quick Stock Adjust & Edit */}
-                <div className="flex items-center justify-between border-t border-slate-100 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => onEditProduct(prod)}
-                    className="inline-flex h-8 items-center gap-1 rounded-xl bg-slate-100 px-3 text-[11px] font-bold text-slate-700 active:bg-slate-200"
-                  >
-                    <Edit2 className="h-3 w-3" />
-                    <span>{isRtl ? 'تعديل' : 'Edit'}</span>
-                  </button>
-
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-semibold text-slate-400">
-                      {isRtl ? 'الكمية:' : 'Stock:'}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={busyId === prod.id}
-                      onClick={() => void adjustStock(prod, -1)}
-                      className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-700 active:bg-slate-200 disabled:opacity-50"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyId === prod.id}
-                      onClick={() => void adjustStock(prod, 1)}
-                      className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-700 text-white active:bg-blue-800 disabled:opacity-50"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
                   </div>
                 </div>
               </div>
