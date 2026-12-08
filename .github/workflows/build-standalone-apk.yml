@@ -37,14 +37,46 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
-      - name: Build Android Debug APK
+      - name: Prepare Release Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.APTPOS_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.APTPOS_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.APTPOS_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.APTPOS_KEY_PASSWORD }}
+        run: |
+          KEYSTORE_FILE="${{ github.workspace }}/android/app/aptpos-release.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            echo "APTPOS_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "APTPOS_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "APTPOS_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "APTPOS_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            PASS="aptPOSVanSalesRelease2026"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_FILE" \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias aptpos-release \
+              -storepass "$PASS" \
+              -keypass "$PASS" \
+              -dname "CN=aptPOS VanSales, OU=Mobile POS, O=aptPOS, L=Riyadh, C=SA"
+            echo "APTPOS_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "APTPOS_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+            echo "APTPOS_KEY_ALIAS=aptpos-release" >> "$GITHUB_ENV"
+            echo "APTPOS_KEY_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Signed Release Android APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
-      - name: Upload Standalone APK Artifact
+      - name: Upload Signed Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: aptPOS-VanSales-Standalone-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: aptPOS-VanSales-Release-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
